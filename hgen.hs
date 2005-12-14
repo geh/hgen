@@ -760,7 +760,7 @@ hyloresOut (Fbox i f) =
 hyloresOut (Fubox  f) =   
     "([U]" ++ hyloresOut f ++ ")"
 hyloresOut (Fibox i f) =   
-    "([R" ++ (show i) ++ "-]" ++ hyloresOut f ++ ")"
+    "([R" ++ (show i) ++ "i]" ++ hyloresOut f ++ ")"
 hyloresOut (Fat i f) =  
     "(n" ++ (show i) ++ ":" ++ hyloresOut f ++ ")"
 hyloresOut (Fatv i f) =  

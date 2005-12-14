@@ -1,0 +1,25 @@
+A formula was generated with a free variable. All variables should be in the
+scope of a downarrow operator... (see .hgenrc file below)
+
+numinst = 1		% Number of Instances to Generate.
+numclauses = 25		% Number of Clauses to generate per Instance.
+csize = [0,1,1]		% Size of a Clause. (ie [1,1,1] means same chance for length 1,2 or 3).
+mods = 3		% Number of Modalities.
+mdepth = 2		% Modal Depth.
+atdepth = 2		% @ Depth.
+dwdepth = 2		% Downarrow Depth.
+umdepth = 0		% Univ. Modality Depth.
+pvars = 5		% Number of prop vars.
+nomvars = 5		% Number of nominals.
+stvars = 5		% Number of state variables.
+pmod = 1		% Probability of a modal operator.
+pat = 1			% Probability of an @ operator.
+pdown = 1		% Probability of a downarrow operator.
+puniv = 0		% Probability of an universal modality.
+pprop = 1		% Probability of a propositional variable.
+pnom = 1		% Probability of a nominal.
+psvar = 1		% Probability of a state variable.
+pneg = 50		% Probability of a negation.
+pop = 50		% Probability of an operator.
+
+

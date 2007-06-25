@@ -14,7 +14,7 @@ import Debug.Trace(trace)
 import System(getArgs)
 import Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
-import System.Posix.Files(fileExist)
+import System.Directory(doesFileExist)
 
 import Lex
 import Parser
@@ -231,7 +231,7 @@ defaultParams p = " numinst = " ++ show (numinst p) ++
 getConf :: Params -> IO Params
 
 getConf p = do
-    test <- fileExist ".hgenrc"
+    test <- doesFileExist ".hgenrc"
     if (test) 
       then do
             putStr "File .hgenrc exists.\nReading initial parameters from there.\n";

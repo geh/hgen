@@ -1,0 +1,16 @@
+Name:                hgen
+Version:             1.0
+Description:         Random generation of hybrid formulas
+License:             GPL
+License-file:        LICENSE
+Author:              Carlos Areces and Juan Heguiabehere
+Maintainer:          areces@loria.fr
+Build-Depends:       base, haskell98, mtl, unix
+
+Executable:          hgen
+Main-is:             hgen.hs
+other-modules:       Lex
+                     Parser
+                     Params
+hs-source-dirs:      src
+ghc-options:         -O2 -Wall

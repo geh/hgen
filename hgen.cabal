@@ -5,7 +5,7 @@ License:             GPL
 License-file:        LICENSE
 Author:              Carlos Areces and Juan Heguiabehere
 Maintainer:          areces@loria.fr
-Build-Depends:       base, haskell98, mtl, unix
+Build-Depends:       base, haskell98, mtl, unix, hylolib
 
 Executable:          hgen
 Main-is:             hgen.hs

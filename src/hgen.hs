@@ -1,31 +1,33 @@
 -- TODO : deep binding of downarrow
 -- TODO : Maximum depth exceded (check arguments prob=0 => maxdepth=0)
--- TODO : Whe one operator reaches maximum depth we distribute its probability 
+-- TODO : Whe one operator reaches maximum depth we distribute its probability
 --        to the other operators.  Other possibility is to also increase the probability
 --        of atoms.
--- TODO : We are not checking for repeated clauses. We may have to come up with a normal form 
---        that sorts the atoms, or maybe reuse the trie functions 
+-- TODO : We are not checking for repeated clauses. We may have to come up with a normal form
+--        that sorts the atoms, or maybe reuse the trie functions
 
 module Main (main)
- 
+
 where
 
---import System.Environment
-import Debug.Trace(trace) 
+import Debug.Trace(trace)
 import System(getArgs)
 import Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
---import System.Posix.Files(fileExist)
 import System.Directory(doesFileExist)
+
+import qualified HyLo.InputFile as IF
+import qualified HyLo.Formula as F
+import HyLo.Signature.Simple
 
 import Lex
 import Parser
 import Params
 
-data Formula 
+data Formula
     = Fprop Int
     | Fnom Int
-    | Fvar Int 
+    | Fvar Int
     | Fnot  Formula
     | Fand  [Formula]
     | For  [Formula]
@@ -37,8 +39,8 @@ data Formula
     | Fdown Int Formula
    deriving Show
 
-data Shape = 
-    Shp Int [Shape] 
+data Shape =
+    Shp Int [Shape]
    deriving Show
 
 
@@ -58,7 +60,7 @@ myInit = Prms {numinst       = 1, -- Number of Instances to Generate.
                nomvars       = 5, -- Number of nominals.
                stvars        = 0, -- Number of state variables.
                pmod          = 1, -- Probability of a modal operator.
-               pat           = 1, -- Probability of an @ operator 
+               pat           = 1, -- Probability of an @ operator
                pdown         = 0, -- Probability of a downarrow operator
                puniv         = 0, -- Probability of an univ. modality
                pinv          = 0, -- Probability of an inv. modality
@@ -68,15 +70,15 @@ myInit = Prms {numinst       = 1, -- Number of Instances to Generate.
                pneg          = 50, -- Probability of a negation
                pop           = 50,  -- Probability of an operator
                savefile      = False -- Whether to save a configuration file
- } 
+ }
 
 
--- probsOp : Given the set of parameters (which varies as the formula grows) 
+-- probsOp : Given the set of parameters (which varies as the formula grows)
 -- it returns the probability of appearance for every operator
---  Downarrow requires another operator as argument: if we run out, no downarrow. 
+--  Downarrow requires another operator as argument: if we run out, no downarrow.
 --  This can cause downarrow depth problems!
 probsOp :: Params -> [Int]
-probsOp p = 
+probsOp p =
       let dzero x = if (x==0) then 0 else 1
           in if (not (force_depths p))
               then [(dzero (mdepth p))   * (pmod p),
@@ -92,7 +94,7 @@ probsOp p =
 -- possible different atoms of that type are already present on the list
 
 probsProp :: Params -> [Formula] -> [Int] -> [Int]
-probsProp p flist vlist = 
+probsProp p flist vlist =
     let { dzero x = if (x<=0) then 0 else 1;
           stillPs = dzero ((pvars p)   -(sum (map hmpro flist)));
           stillNs = dzero ((nomvars p) -(sum (map hmnom flist)));
@@ -122,45 +124,45 @@ main = do {
         in do {
             putStr "Setting the following parameters:\n";
             putStr (show conf');
-            if (savefile conf') 
+            if (savefile conf')
             then do
                   putStr "Writing parameters to file .hgenrc!\n";
                   writeFile ".hgenrc" (defaultParams conf');
                   writeList fname (numinst conf') frmlist
-            else 
+            else
                   writeList fname (numinst conf') frmlist
             }
         }
-       
+
 
 defineParams :: Params -> [(Token,String)] -> Params
 defineParams p [] = p
-defineParams p ((f,v):s) = 
+defineParams p ((f,v):s) =
     case f of {
                Numinst      -> defineParams p{numinst = (read v)} s;
-               Numclauses   -> defineParams p{numclauses = (read v)} s; 
-               Csize        -> defineParams p{csize = (read v)} s;       
-               Mods         -> defineParams p{mods = (read v)} s;        
+               Numclauses   -> defineParams p{numclauses = (read v)} s;
+               Csize        -> defineParams p{csize = (read v)} s;
+               Mods         -> defineParams p{mods = (read v)} s;
                Gdepth       -> defineParams p{gdepth = (read v)} s;
-               Force_depths -> defineParams p{force_depths = (read v)} s;      
-               Mdepth       -> defineParams p{mdepth = (read v)} s;      
-               Atdepth      -> defineParams p{atdepth = (read v)} s;     
-               Dwdepth      -> defineParams p{dwdepth = (read v)} s;     
-               Umdepth      -> defineParams p{umdepth = (read v)} s;     
+               Force_depths -> defineParams p{force_depths = (read v)} s;
+               Mdepth       -> defineParams p{mdepth = (read v)} s;
+               Atdepth      -> defineParams p{atdepth = (read v)} s;
+               Dwdepth      -> defineParams p{dwdepth = (read v)} s;
+               Umdepth      -> defineParams p{umdepth = (read v)} s;
                Invdepth     -> defineParams p{invdepth = (read v)} s;
-               Pvars        -> defineParams p{pvars = (read v)} s;       
-               Nomvars      -> defineParams p{nomvars = (read v)} s;     
-               Stvars       -> defineParams p{stvars = (read v)} s;      
-               Pmod         -> defineParams p{pmod = (read v)} s;        
-               Pat          -> defineParams p{pat = (read v)} s;         
-               Pdown        -> defineParams p{pdown = (read v)} s;       
-               Puniv        -> defineParams p{puniv = (read v)} s;   
-               Pinv         -> defineParams p{pinv = (read v)} s;    
-               Pprop        -> defineParams p{pprop = (read v)} s;       
-               Pnom         -> defineParams p{pnom = (read v)} s;       
-               Psvar        -> defineParams p{psvar = (read v)} s;       
-               Pneg         -> defineParams p{pneg = (read v)} s;        
-               Pop          -> defineParams p{pop = (read v)} s;         
+               Pvars        -> defineParams p{pvars = (read v)} s;
+               Nomvars      -> defineParams p{nomvars = (read v)} s;
+               Stvars       -> defineParams p{stvars = (read v)} s;
+               Pmod         -> defineParams p{pmod = (read v)} s;
+               Pat          -> defineParams p{pat = (read v)} s;
+               Pdown        -> defineParams p{pdown = (read v)} s;
+               Puniv        -> defineParams p{puniv = (read v)} s;
+               Pinv         -> defineParams p{pinv = (read v)} s;
+               Pprop        -> defineParams p{pprop = (read v)} s;
+               Pnom         -> defineParams p{pnom = (read v)} s;
+               Psvar        -> defineParams p{psvar = (read v)} s;
+               Pneg         -> defineParams p{pneg = (read v)} s;
+               Pop          -> defineParams p{pop = (read v)} s;
                Savefile     -> defineParams p{savefile = (read v)} s
           }
 
@@ -173,68 +175,68 @@ treatArgs p s = {-let { p' = defineParams p (parser (lexer 0 0 (unwords s)));
                       newumdepth  = (gdepth p) * (puniv p) `div` sumprobs;
                       newinvdepth = (gdepth p) * (pinv p)  `div` sumprobs;
                     }
-        in p'{mdepth  = newmdepth, 
-              atdepth = newatdepth, 
-              dwdepth = newdwdepth, 
+        in p'{mdepth  = newmdepth,
+              atdepth = newatdepth,
+              dwdepth = newdwdepth,
               umdepth = newumdepth,
               invdepth= newinvdepth}-}
               defineParams p (parser (lexer 0 0 (unwords s)))
 
 defaultParams :: Params -> String
-defaultParams p = " numinst = " ++ show (numinst p) ++ 
-      "\t\t% Number of Instances to Generate.\n numclauses = " ++ 
-      show (numclauses p) ++ 
-      "\t\t% Number of Clauses to generate per Instance. \n csize = " ++ 
-      show (csize p) ++ 
-      "\t% Size of a Clause. (ie [1,1,1] means same chance for length 1, 2 or 3).\n mods = " ++ 
-      show (mods p) ++ 
-      "\t\t% Number of Modalities.\n gdepth = " ++ 
-      show (gdepth p) ++ 
-      "\t\t% Global (max) Depth.\n force_depths = " ++ 
-      show (force_depths p) ++ 
-      "\t% Force depth per operator.\n mdepth = " ++ 
-      show (mdepth p) ++ 
-      "\t\t% Modal Depth.\n atdepth = " ++ 
-      show (atdepth p) ++ 
-      "\t\t% @ Depth.\n dwdepth = " ++ 
-      show (dwdepth p) ++ 
-      "\t\t% Downarrow Depth.\n umdepth = " ++ 
-      show (umdepth p) ++ 
-      "\t\t% Universal Modality Depth.\n invdepth = " ++ 
-      show (invdepth p) ++ 
-      "\t\t% Inverse Modality Depth.\n pvars = " ++ 
-      show (pvars p) ++ 
-      "\t\t% Number of propositional varsiables.\n nomvars = " ++ 
-      show (nomvars p) ++ 
-      "\t\t% Number of nominals.\n stvars = " ++ 
-      show (stvars p) ++ 
-      "\t\t% Number of state variables.\n pmod = " ++ 
-      show (pmod p) ++ 
-      "\t\t% (Relative) Probability of a modal operator.\n pat = " ++ 
-      show (pat p) ++ 
-      "\t\t% (Relative) Probability of an @ operator.\n pdown = " ++ 
-      show (pdown p) ++ 
-      "\t\t% (Relative) Probability of a downarrow operator.\n puniv = " ++ 
-      show (puniv p) ++ 
-      "\t\t% (Relative) Probability of an universal modality.\n pinv = " 
-      ++ show (pinv p) ++ 
-      "\t\t% (Relative) Probability of an inverse modality.\n pprop = " ++ 
-      show (pprop p) ++ 
-      "\t\t% (Relative) Probability of a propositional variable.\n pnom = " ++ 
-      show (pnom p) ++ 
-      "\t\t% (Relative) Probability of a nominal.\n psvar = " ++ 
-      show (psvar p) ++ 
-      "\t\t% (Relative) Probability of a state variable.\n pneg = " ++ 
-      show (pneg p) ++ 
-      "\t\t% (Absolute) Probability of a negation.\n pop = " ++ 
-      show (pop p) ++ 
+defaultParams p = " numinst = " ++ show (numinst p) ++
+      "\t\t% Number of Instances to Generate.\n numclauses = " ++
+      show (numclauses p) ++
+      "\t\t% Number of Clauses to generate per Instance. \n csize = " ++
+      show (csize p) ++
+      "\t% Size of a Clause. (ie [1,1,1] means same chance for length 1, 2 or 3).\n mods = " ++
+      show (mods p) ++
+      "\t\t% Number of Modalities.\n gdepth = " ++
+      show (gdepth p) ++
+      "\t\t% Global (max) Depth.\n force_depths = " ++
+      show (force_depths p) ++
+      "\t% Force depth per operator.\n mdepth = " ++
+      show (mdepth p) ++
+      "\t\t% Modal Depth.\n atdepth = " ++
+      show (atdepth p) ++
+      "\t\t% @ Depth.\n dwdepth = " ++
+      show (dwdepth p) ++
+      "\t\t% Downarrow Depth.\n umdepth = " ++
+      show (umdepth p) ++
+      "\t\t% Universal Modality Depth.\n invdepth = " ++
+      show (invdepth p) ++
+      "\t\t% Inverse Modality Depth.\n pvars = " ++
+      show (pvars p) ++
+      "\t\t% Number of propositional varsiables.\n nomvars = " ++
+      show (nomvars p) ++
+      "\t\t% Number of nominals.\n stvars = " ++
+      show (stvars p) ++
+      "\t\t% Number of state variables.\n pmod = " ++
+      show (pmod p) ++
+      "\t\t% (Relative) Probability of a modal operator.\n pat = " ++
+      show (pat p) ++
+      "\t\t% (Relative) Probability of an @ operator.\n pdown = " ++
+      show (pdown p) ++
+      "\t\t% (Relative) Probability of a downarrow operator.\n puniv = " ++
+      show (puniv p) ++
+      "\t\t% (Relative) Probability of an universal modality.\n pinv = "
+      ++ show (pinv p) ++
+      "\t\t% (Relative) Probability of an inverse modality.\n pprop = " ++
+      show (pprop p) ++
+      "\t\t% (Relative) Probability of a propositional variable.\n pnom = " ++
+      show (pnom p) ++
+      "\t\t% (Relative) Probability of a nominal.\n psvar = " ++
+      show (psvar p) ++
+      "\t\t% (Relative) Probability of a state variable.\n pneg = " ++
+      show (pneg p) ++
+      "\t\t% (Absolute) Probability of a negation.\n pop = " ++
+      show (pop p) ++
       "\t\t% (Absolute) Probability of an operator.\n"
 
 getConf :: Params -> IO Params
 
 getConf p = do
     test <- doesFileExist ".hgenrc"
-    if (test) 
+    if (test)
       then do
             putStr "File .hgenrc exists.\nReading initial parameters from there.\n";
             fconf <- readFile ".hgenrc"
@@ -242,10 +244,10 @@ getConf p = do
       else return p
 
 
-{- choose: Given 
-     
-   - a list of natural numbers l 
-   - an integer n in [1:100] 
+{- choose: Given
+
+   - a list of natural numbers l
+   - an integer n in [1:100]
 
 returns the index in l corresponding to n, when we consider l
 as a probability distribution and n is a random number -}
@@ -263,17 +265,17 @@ choose l n =
          indexValue = ceiling (((fromIntegral (n * maxProb))*0.01));
          (_,index) = foldl select (indexValue,1) l;
     } in index
-    
+
 {- genShape: Given the number of disjuncts wanted,
-                   the remaining depth to go, 
+                   the remaining depth to go,
                    and the current set of parameters,
 it returns a list of structures (shapes) containing
                    - the number of atoms
            - a list of arguments for operators (also shapes) -}
 genShape:: Int -> Int -> Params -> State StdGen [Shape]
 genShape 0 _ _ = return []
-genShape n 0 p = 
-      do 
+genShape n 0 p =
+      do
             r <- nextR
             let numDisj = choose (csize p) r
             rest <- genShape (n-1) 0 p
@@ -288,41 +290,41 @@ genShape n maxdepth p =
          ceilingpc = ceiling pc;
          numProps = if (floorpc == ceilingpc)
                        then floorpc
-                       else if (((fromIntegral r2)*0.01) < ((fromIntegral ceilingpc) - pc)) 
+                       else if (((fromIntegral r2)*0.01) < ((fromIntegral ceilingpc) - pc))
                                then floorpc
                                else (ceilingpc)
-        } in 
+        } in
     do { rest <- genShape (n-1) maxdepth p;
          restint <- genShape (numDisj - numProps) (maxdepth-1) p;
          return ((Shp numProps restint):rest)
        }
-       } 
+       }
 
-{- genDisjunct : Given a shape, 
-                 the current set of parameters, 
-         a list of available variables and 
+{- genDisjunct : Given a shape,
+                 the current set of parameters,
+         a list of available variables and
          an atom,
-   it chooses the atoms and the operators to fill the shape and turn it into a formula, 
+   it chooses the atoms and the operators to fill the shape and turn it into a formula,
    which will not include said atom in its top level -}
 genDisjunct:: Shape -> Params -> [Int] -> Formula -> State StdGen Formula
-genDisjunct (Shp nump sh) p l bannedAtom = 
-    let  
+genDisjunct (Shp nump sh) p l bannedAtom =
+    let
       end = ((sum (probsOp p)) == 0)
       finalnump = if end then (nump + (length sh)) else nump
       finalsh   = if end then [] else sh
-      in do 
+      in do
          props <- genProp finalnump p l bannedAtom
          ops <- genOps finalsh p l
          return (For (props++ops))
 
-{- genProp : given the number of atoms wanted, 
+{- genProp : given the number of atoms wanted,
                    the set of parameters
            the available variables,
            and an atom which is not allowed,
 it returns the required number of atoms -}
 genProp :: Int -> Params -> [Int] -> Formula -> State StdGen [Formula]
 genProp 0 _ _ _ = return []
-genProp nump p vlist bannedAtom = 
+genProp nump p vlist bannedAtom =
     do {
         rn  <- nextR;
         rn2 <- nextR;
@@ -364,7 +366,7 @@ genProp nump p vlist bannedAtom =
                 }
        }
 
-       
+
 -- takeUsedP : Removes from the bitmap of all possible proposition symbols those already used
 takeUsedP :: [Int] -> [Formula] -> [Int]
 takeUsedP l [] = l
@@ -393,31 +395,31 @@ remove  list (n:nl) = remove ((take (n-1)list)++(0:(drop n list))) nl
 -- addPresent : Adds to a bitmap
 addPresent :: [Int] -> [Int] -> [Int]
 addPresent l [] = l
-addPresent list (n:l)   = if ((n==0)||(n>length list)) 
+addPresent list (n:l)   = if ((n==0)||(n>length list))
                            then addPresent list l
                            else addPresent ((take (n-1) list)++(1:(drop n list))) l
 
--- genOps : Given a list of shapes (formula structures), returns the 
+-- genOps : Given a list of shapes (formula structures), returns the
 -- formulas resulting from filling in the blanks in the shapes.
 genOps :: [Shape] -> Params -> [Int] -> State StdGen [Formula]
 genOps [] _ _ = return []
 genOps sh@(s:shapes) p vlist =
-    do 
+    do
        rn <- nextR
        rn2 <- nextR
        rn3 <- nextR
        posVar <- nextRn $ length vlist
        let probs =  probsOp p
            op = choose probs rn
-           in do 
+           in do
                  if ((sum probs) == 0)
                   then return []
-                  else case op of 
+                  else case op of
                     1 -> do  -- BOX Case
                             let p' = p{mdepth = (mdepth p)-1}
                             orform <- genDisjunct s p' vlist (For [])
                             mod <- nextRn (mods p)
-                            f <- randNeg (Fbox mod orform)(pneg p) 
+                            f <- randNeg (Fbox mod orform)(pneg p)
                             res <- genOps shapes p' vlist
                             return (f:res)
                     2 -> do -- AT Case
@@ -430,23 +432,23 @@ genOps sh@(s:shapes) p vlist =
                             let var = if (all (== 0) avail)
                                          then vlist !! (posVar - 1)
                                          else choose avail rn2
-                            let forbAtom = if (atV && (not ((sum avail) == 0))) 
+                            let forbAtom = if (atV && (not ((sum avail) == 0)))
                                               then (Fvar var)
                                               else (Fnom nom)
-                            let orf =  genDisjunct s 
+                            let orf =  genDisjunct s
                                                    p'
                                                    vlist
                                                    forbAtom
                             if (atV && (not ((sum avail)== 0)))
-                               then do 
+                               then do
                                        orform <- orf
                                        f <- randNeg (Fatv var orform) (pneg p)
                                        res <- genOps shapes p' vlist
                                        return (f:res)
-                               else if (not ((pnom p == 0) || (nomvars p == 0))) 
-                                       then do 
+                               else if (not ((pnom p == 0) || (nomvars p == 0)))
+                                       then do
                                                 orform <- orf
-                                                f <- randNeg (Fat nom orform) (pneg p) 
+                                                f <- randNeg (Fat nom orform) (pneg p)
                                                 res <- genOps shapes p' vlist
                                                 return (f:res)
                                        else genOps sh p vlist
@@ -459,7 +461,7 @@ genOps sh@(s:shapes) p vlist =
                                           p'
                                           (var:vlist)
                                           (For [])
-                            f <- randNeg (Fdown var orform) (pneg p) 
+                            f <- randNeg (Fdown var orform) (pneg p)
                             res <- genOps shapes p' vlist
                             return  (f:res)
                     4 ->  do -- UNIV Case
@@ -468,7 +470,7 @@ genOps sh@(s:shapes) p vlist =
                                                    p'
                                                    vlist
                                                    (For [])
-                             f <- randNeg (Fubox  orform)(pneg p) 
+                             f <- randNeg (Fubox  orform)(pneg p)
                              res <- genOps shapes p' vlist
                              return (f:res)
                     5 ->  do -- INV Case
@@ -478,18 +480,18 @@ genOps sh@(s:shapes) p vlist =
                                                    vlist
                                                    (For [])
                              mod <- nextRn (mods p)
-                             f <- randNeg (Fibox mod orform) (pneg p) 
+                             f <- randNeg (Fibox mod orform) (pneg p)
                              res <- genOps shapes p' vlist
                              return (f:res)
                     other -> error ("Operator unknown: "++(show other))
-                  
+
 
 randNeg:: Formula -> Int -> State StdGen Formula
-randNeg f n = 
+randNeg f n =
     do { rn <- nextR;
      if (n > rn) then (return f) else (return (Fnot f))
        }
-          
+
 
 genDisjunctList :: [Shape] -> Params -> State StdGen [Formula]
 genDisjunctList [] _ = return []
@@ -501,12 +503,12 @@ genDisjunctList (s:shapes) p =
     }
 
 generateFormula ::  Params -> State StdGen String
-generateFormula p = 
+generateFormula p =
     do {
     shapes <- genShape (numclauses p) (gdepth p) p;
     gd <- genDisjunctList shapes p;
-    newf <- mapM (sanitize2 p) gd; 
-    return("begin\n" ++ (hyloresOut (Fand newf)) ++ "\nend\n");
+    newf <- mapM (sanitize2 p) gd;
+    return (IF.write $ map toHyLoFormula newf);
        }
 
 hmpro :: Formula -> Int
@@ -624,14 +626,14 @@ changeProp _ n (Fprop _) = Fvar n
 changeProp _ _ (Fnom n) = Fnom n
 changeProp _ _ (Fvar n) = Fvar n
 changeProp pos n (Fnot f) = Fnot (changeProp pos n f)
-changeProp pos n (Fbox m f) = Fbox m (changeProp pos n f) 
-changeProp pos n (Fubox f) = Fubox (changeProp pos n f) 
-changeProp pos n (Fibox m f) = Fibox m (changeProp pos n f) 
-changeProp pos n (Fat m f) = Fat m (changeProp pos n f) 
-changeProp pos n (Fatv m f) = Fatv m (changeProp pos n f) 
-changeProp pos n (Fdown m f) = Fdown m (changeProp pos n f) 
+changeProp pos n (Fbox m f) = Fbox m (changeProp pos n f)
+changeProp pos n (Fubox f) = Fubox (changeProp pos n f)
+changeProp pos n (Fibox m f) = Fibox m (changeProp pos n f)
+changeProp pos n (Fat m f) = Fat m (changeProp pos n f)
+changeProp pos n (Fatv m f) = Fatv m (changeProp pos n f)
+changeProp pos n (Fdown m f) = Fdown m (changeProp pos n f)
 changeProp pos n (For [f1]) = For [changeProp pos n f1]
-changeProp pos n (For (f1:(f2:fl))) = if ((hmpro f1) < pos) 
+changeProp pos n (For (f1:(f2:fl))) = if ((hmpro f1) < pos)
                   then For (f1:[changeProp (pos - (hmpro f1)) n (For (f2:fl))])
                   else For ((changeProp pos n f1):(f2:fl))
 
@@ -641,14 +643,14 @@ changeNom _ n (Fnom _)     = Fvar n
 changeNom _ _ (Fprop n)    = Fprop n
 changeNom _ _ (Fvar  n)    = Fvar n
 changeNom pos n (Fnot f)   = Fnot (changeNom pos n f)
-changeNom pos n (Fbox m f) = Fbox m (changeNom pos n f) 
-changeNom pos n (Fubox f)  = Fubox (changeNom pos n f) 
-changeNom pos n (Fibox m f)  = Fibox m (changeNom pos n f) 
-changeNom pos n (Fat m f)  = Fat m (changeNom pos n f) 
-changeNom pos n (Fatv m f) = Fatv m (changeNom pos n f) 
-changeNom pos n (Fdown m f)= Fdown m (changeNom pos n f) 
+changeNom pos n (Fbox m f) = Fbox m (changeNom pos n f)
+changeNom pos n (Fubox f)  = Fubox (changeNom pos n f)
+changeNom pos n (Fibox m f)  = Fibox m (changeNom pos n f)
+changeNom pos n (Fat m f)  = Fat m (changeNom pos n f)
+changeNom pos n (Fatv m f) = Fatv m (changeNom pos n f)
+changeNom pos n (Fdown m f)= Fdown m (changeNom pos n f)
 changeNom pos n (For [f1]) = For [changeNom pos n f1]
-changeNom pos n (For (f1:(f2:fl))) = if ((hmnom f1) < pos) 
+changeNom pos n (For (f1:(f2:fl))) = if ((hmnom f1) < pos)
                   then For (f1:[changeNom (pos - (hmnom f1)) n (For (f2:fl))])
                   else For ((changeNom pos n f1):(f2:fl))
 
@@ -659,14 +661,14 @@ changeAt _ _ (Fnom n)     = Fvar n
 changeAt _ _ (Fprop n)    = Fprop n
 changeAt _ _ (Fvar  n)    = Fvar n
 changeAt pos n (Fnot f)   = Fnot (changeAt pos n f)
-changeAt pos n (Fbox m f) = Fbox m (changeAt pos n f) 
-changeAt pos n (Fubox f)  = Fubox (changeAt pos n f) 
-changeAt pos n (Fibox m f)  = Fibox m (changeAt pos n f) 
-changeAt _ n (Fat _ f)  = Fatv n f 
-changeAt pos n (Fatv m f) = Fatv m (changeAt pos n f) 
-changeAt pos n (Fdown m f)= Fdown m (changeAt pos n f) 
+changeAt pos n (Fbox m f) = Fbox m (changeAt pos n f)
+changeAt pos n (Fubox f)  = Fubox (changeAt pos n f)
+changeAt pos n (Fibox m f)  = Fibox m (changeAt pos n f)
+changeAt _ n (Fat _ f)  = Fatv n f
+changeAt pos n (Fatv m f) = Fatv m (changeAt pos n f)
+changeAt pos n (Fdown m f)= Fdown m (changeAt pos n f)
 changeAt pos n (For [f1]) = For [changeAt pos n f1]
-changeAt pos n (For (f1:(f2:fl))) = if ((hmat f1) < pos) 
+changeAt pos n (For (f1:(f2:fl))) = if ((hmat f1) < pos)
                   then For (f1:[changeAt (pos - (hmat f1)) n (For (f2:fl))])
                   else For ((changeAt pos n f1):(f2:fl))
 
@@ -679,13 +681,13 @@ generateFormulaList  n p =  do {
                 return (frm:lfrm)
                    }
 
--- writeList : Given a filename, and a list of strings, 
+-- writeList : Given a filename, and a list of strings,
 --             writes the strings to a file with that name
 writeList :: String -> Int -> [String] -> IO ()
 writeList _ _ [] = return()
 writeList fname n (f:fl) =  do {
                 writeFile (fname ++ "." ++ (show n)++".cnf") f;
-                writeList fname (n-1) fl 
+                writeList fname (n-1) fl
                    }
 
 
@@ -711,14 +713,14 @@ nextRn n = do {
 
 -- nextR : Returns a fresh random number list, range 1-100
 -- nextRlist :: Int -> State StdGen [Int]
--- nextRlist n = 
+-- nextRlist n =
 --    do { gen <- get;
---     let { ff =  ( \ (nl,rng) -> \_ -> let (nn, nrng) = (randomR (1,100) rng) 
+--     let { ff =  ( \ (nl,rng) -> \_ -> let (nn, nrng) = (randomR (1,100) rng)
 --                    in (nn:nl, nrng)) ;
---          (list, lastgen) = foldl 
+--          (list, lastgen) = foldl
 --                              ff
---                             ([],gen) 
---                             [1..n] 
+--                             ([],gen)
+--                             [1..n]
 --           } in do { put lastgen;
 --             return list
 --             }
@@ -726,55 +728,41 @@ nextRn n = do {
 
 -- nextR : Returns a fresh random number list, range 1-n
 nextRlistn :: Int -> Int -> State StdGen [Int]
-nextRlistn range num = 
+nextRlistn range num =
     do { gen <- get;
-     let { ff =  ( \ (nl,rng) -> \_ -> let (nn, nrng) = (randomR (1,range) rng) 
+     let { ff =  ( \ (nl,rng) -> \_ -> let (nn, nrng) = (randomR (1,range) rng)
                     in (nn:nl, nrng)) ;
-          (list, lastgen) = foldl 
+          (list, lastgen) = foldl
                                ff
-                               ([],gen) 
-                               [1..num] 
+                               ([],gen)
+                               [1..num]
          } in do { put lastgen;
              return list
                }
        }
 
-hyloresOut :: Formula -> String
 
-hyloresOut (Fprop v) =  
-    "p"++ (show v)
-hyloresOut (Fnom v) =  
-    "n"++ (show v)
-hyloresOut (Fvar v) =  
-    "x"++ (show v)
-hyloresOut (Fand (fh:fh2:fl)) = 
-    "(" ++ (hyloresOut fh) ++ " & " ++ (hyloresOut (Fand (fh2:fl))) ++ ")"
-hyloresOut (Fand (fh:[])) = 
-    hyloresOut fh
-hyloresOut (For(fh:fh2:fl)) = 
-    "(" ++ (hyloresOut fh) ++ " v " ++ (hyloresOut (For (fh2:fl))) ++ ")"
-hyloresOut (For(fh:[])) = 
-    hyloresOut fh
-hyloresOut (Fnot(f)) =  
-    "!" ++ hyloresOut f 
-hyloresOut (Fbox i f) =  
-    "([R" ++ (show i) ++ "]" ++ hyloresOut f ++ ")"
-hyloresOut (Fubox  f) =   
-    "([U]" ++ hyloresOut f ++ ")"
-hyloresOut (Fibox i f) =   
-    "([R" ++ (show i) ++ "i]" ++ hyloresOut f ++ ")"
-hyloresOut (Fat i f) =  
-    "(n" ++ (show i) ++ ":" ++ hyloresOut f ++ ")"
-hyloresOut (Fatv i f) =  
-    "(x" ++ (show i) ++ ":" ++ hyloresOut f ++ ")"
-hyloresOut (Fdown i f) =  
-    "(down (x" ++ (show i) ++ " " ++ hyloresOut f ++ "))"
+type HyLoFormula = F.Formula NomSymbol PropSymbol RelSymbol StateVar
+
+toHyLoFormula :: Formula -> HyLoFormula
+toHyLoFormula (Fprop  v)  = F.Prop (PropSymbol v)
+toHyLoFormula (Fnom   v)  = F.Nom  (NomSymbol  v)
+toHyLoFormula (Fvar   v)  = F.SVar (StateVar   v)
+toHyLoFormula (Fand   fs) = foldr1 (F.:&:) $ map toHyLoFormula fs
+toHyLoFormula (For    fs) = foldr1 (F.:|:) $ map toHyLoFormula fs
+toHyLoFormula (Fnot    f) = F.Neg $ toHyLoFormula f
+toHyLoFormula (Fubox   f) = F.A   $ toHyLoFormula f
+toHyLoFormula (Fbox  i f) = F.Box  (RelSymbol i)    $ toHyLoFormula f
+toHyLoFormula (Fibox i f) = F.Box  (InvRelSymbol i) $ toHyLoFormula f
+toHyLoFormula (Fat   i f) = F.At   (NomSymbol i)    $ toHyLoFormula f
+toHyLoFormula (Fatv  i f) = F.Atv  (StateVar i)     $ toHyLoFormula f
+toHyLoFormula (Fdown i f) = F.Down (StateVar i)     $ toHyLoFormula f
 
 
 
 {- below is Old code. Might be used later.
 
-sanitize:: Params  -> Formula -> State StdGen Formula 
+sanitize:: Params  -> Formula -> State StdGen Formula
 sanitize p f = do {res1 <- sanitize1 p [] f;
            sanitize2 p res1
            }
@@ -786,44 +774,44 @@ sanitize1 p l (Fdown i f) =
     do { res <- sanitize1 p (i:l) f;
      return ( Fdown i res)
        }
-sanitize1 p [] (Fvar 0) = 
+sanitize1 p [] (Fvar 0) =
     do { new <- genProp 1 p{ psvar = 0};
      case (head new) of
      { Fnot f -> return f;
        f -> return f;
        }
     }
-sanitize1 p l (Fvar 0) = 
+sanitize1 p l (Fvar 0) =
     do { rn <- nextRn (length l);
      return (Fvar (l!!(rn-1)))
        }
-sanitize1 p [] (Fatv 0 f) = 
+sanitize1 p [] (Fatv 0 f) =
     do { rn <- nextRn (nomvars p);
      res <- sanitize1 p [] f;
      return (Fat rn res)
        }
-sanitize1 p l (Fatv 0 f) = 
+sanitize1 p l (Fatv 0 f) =
     do { rn <- nextRn (length l);
      res <- sanitize1 p l f;
      return (Fatv (l!!(rn-1)) res)
        }
-sanitize1 p l (Fnot f) = 
+sanitize1 p l (Fnot f) =
     do { res <- sanitize1 p l f;
      return (Fnot res)
      }
-sanitize1 p l (Fubox f) = 
+sanitize1 p l (Fubox f) =
     do { res <- sanitize1 p l f;
      return (Fubox res)
      }
-sanitize1 p l (Fbox n f) = 
+sanitize1 p l (Fbox n f) =
     do { res <- sanitize1 p l f;
      return (Fbox n res)
      }
-sanitize1 p l (For fl) = 
+sanitize1 p l (For fl) =
     do { res <- mapM (sanitize1 p l) fl;
      return (For res)
      }
-sanitize1 p l (Fat n f) = 
+sanitize1 p l (Fat n f) =
     do { res <- sanitize1 p l f;
      return (Fat n res)
      }

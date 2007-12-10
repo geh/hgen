@@ -11,17 +11,18 @@ module Main (main)
 where
 
 import Debug.Trace(trace)
-import System(getArgs)
 import Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
-import System.Directory(doesFileExist)
 
 import qualified HyLo.InputFile as IF
 import qualified HyLo.Formula as F
 import HyLo.Signature.Simple
+import System.Environment( getProgName )
 
-import Lex
-import Parser
+import Data.Version        ( showVersion )
+import Paths_hgen ( version )
+
+
 import Params
 
 data Formula
@@ -42,36 +43,6 @@ data Formula
 data Shape =
     Shp Int [Shape]
    deriving Show
-
-
-myInit :: Params
-myInit = Prms {numinst       = 1, -- Number of Instances to Generate.
-               numclauses    = 5, -- Number of Clauses to Generate per Instance.
-               csize         = [0,0,1], -- Size of a Clause. (ie [1,1,1] means same chance for length 1,2 or 3)
-               mods          = 1, -- Number of Modalities.
-               gdepth        = 6, -- Global (maximum) depth
-               force_depths  = False, -- Force global max depth (ignore max depth per operator)
-               mdepth        = 2, -- Modal Depth.
-               atdepth       = 2, -- @ Depth.
-               dwdepth       = 0, -- Downarrow Depth.
-               umdepth       = 0, -- Universal Modality Depth.
-               invdepth      = 0, -- Inverse Modality Depth.
-               pvars         = 5, -- Number of prop vars.
-               nomvars       = 5, -- Number of nominals.
-               stvars        = 0, -- Number of state variables.
-               pmod          = 1, -- Probability of a modal operator.
-               pat           = 1, -- Probability of an @ operator
-               pdown         = 0, -- Probability of a downarrow operator
-               puniv         = 0, -- Probability of an univ. modality
-               pinv          = 0, -- Probability of an inv. modality
-               pprop         = 1, -- Probability of a proposition
-               pnom          = 1, -- Probability of a nominal
-               psvar         = 0,  -- Probability of a state variable
-               pneg          = 50, -- Probability of a negation
-               pop           = 50,  -- Probability of an operator
-               savefile      = False -- Whether to save a configuration file
- }
-
 
 -- probsOp : Given the set of parameters (which varies as the formula grows)
 -- it returns the probability of appearance for every operator
@@ -102,147 +73,57 @@ probsProp p flist vlist =
         } in [ (pprop p)*stillPs, (pnom p)*stillNs, (psvar p)*stillVs]
 
 main :: IO ()
+main =
+    do p <- getParams
+       case p of
+         Left  err    -> do putStrLn header
+                            putStrLn err
+                            progName <- getProgName
+                            putStrLn $ "Try `" ++ progName ++ " --help' " ++
+                                        "for more information"
+                            return ()
+         --
+         Right params -> if showHelp params
+                           then do putStrLn header
+                                   progName <- getProgName
+                                   putStrLn $ usage (progName ++ " [OPTIONS]")
+                                   putStrLn gpl_tag
+                                   return ()
+                           --
+                           else runWithParams params
 
-main = do {
-        conf <- getConf myInit;
-        args <- getArgs;
-        x1 <- newStdGen;
-        let conf' = treatArgs conf args
-            fname = "hcnf"++
-                  "C" ++(show (numclauses conf')) ++ "-" ++
-                  "S" ++(show (csize conf')) ++ "-" ++
-                  "M" ++(show (mods conf')) ++ "-" ++
-                  "GD"++(show (gdepth conf')) ++ "-" ++
---          "@D"++(show (atdepth  conf')) ++ "-" ++
---          "DD"++(show (dwdepth  conf')) ++ "-" ++
---          "UD"++(show (umdepth  conf')) ++ "-" ++
---          "ID"++(show (invdepth conf')) ++ "-" ++
-                  "NP"++(show (pvars conf')) ++ "-" ++
-                  "NN"++(show (nomvars conf')) ++ "-" ++
-                  "NS"++(show (stvars conf'))
-            frmlist = evalState (generateFormulaList (numinst conf') conf') x1
-        in do {
-            putStr "Setting the following parameters:\n";
-            putStr (show conf');
-            if (savefile conf')
-            then do
-                  putStr "Writing parameters to file .hgenrc!\n";
-                  writeFile ".hgenrc" (defaultParams conf');
-                  writeList fname (numinst conf') frmlist
-            else
-                  writeList fname (numinst conf') frmlist
-            }
-        }
+runWithParams :: Params -> IO ()
+runWithParams params =
+   do   x1 <- newStdGen
+        let fname = "hcnf" ++
+                     "C" ++(show (numclauses params)) ++ "-" ++
+                     "S" ++(show (csize params)) ++ "-" ++
+                     "M" ++(show (mods params)) ++ "-" ++
+                     "GD"++(show (gdepth params)) ++ "-" ++
+--                   "@D"++(show (atdepth  params)) ++ "-" ++
+--                   "DD"++(show (dwdepth  params)) ++ "-" ++
+--                   "UD"++(show (umdepth  params)) ++ "-" ++
+--                   "ID"++(show (invdepth params)) ++ "-" ++
+                     "NP"++(show (pvars params)) ++ "-" ++
+                     "NN"++(show (nomvars params)) ++ "-" ++
+                     "NS"++(show (stvars params))
+        let frmlist = evalState (generateFormulaList (numinst params) params) x1
+        putStr "Setting the following parameters:\n"
+        putStr (show params)
+        if (stdout params)
+         then putStrLn $ unwords frmlist
+         else writeList fname (numinst params) frmlist
 
+header :: String
+header = unlines ["hgen " ++ showVersion version,
+                  "C. Areces, D. Gorin, G. Hoffmann and J. Heguiabehere. (c) 2002-2007."]
 
-defineParams :: Params -> [(Token,String)] -> Params
-defineParams p [] = p
-defineParams p ((f,v):s) =
-    case f of {
-               Numinst      -> defineParams p{numinst = (read v)} s;
-               Numclauses   -> defineParams p{numclauses = (read v)} s;
-               Csize        -> defineParams p{csize = (read v)} s;
-               Mods         -> defineParams p{mods = (read v)} s;
-               Gdepth       -> defineParams p{gdepth = (read v)} s;
-               Force_depths -> defineParams p{force_depths = (read v)} s;
-               Mdepth       -> defineParams p{mdepth = (read v)} s;
-               Atdepth      -> defineParams p{atdepth = (read v)} s;
-               Dwdepth      -> defineParams p{dwdepth = (read v)} s;
-               Umdepth      -> defineParams p{umdepth = (read v)} s;
-               Invdepth     -> defineParams p{invdepth = (read v)} s;
-               Pvars        -> defineParams p{pvars = (read v)} s;
-               Nomvars      -> defineParams p{nomvars = (read v)} s;
-               Stvars       -> defineParams p{stvars = (read v)} s;
-               Pmod         -> defineParams p{pmod = (read v)} s;
-               Pat          -> defineParams p{pat = (read v)} s;
-               Pdown        -> defineParams p{pdown = (read v)} s;
-               Puniv        -> defineParams p{puniv = (read v)} s;
-               Pinv         -> defineParams p{pinv = (read v)} s;
-               Pprop        -> defineParams p{pprop = (read v)} s;
-               Pnom         -> defineParams p{pnom = (read v)} s;
-               Psvar        -> defineParams p{psvar = (read v)} s;
-               Pneg         -> defineParams p{pneg = (read v)} s;
-               Pop          -> defineParams p{pop = (read v)} s;
-               Savefile     -> defineParams p{savefile = (read v)} s
-          }
-
-treatArgs :: Params -> [String] -> Params
-treatArgs p s = {-let { p' = defineParams p (parser (lexer 0 0 (unwords s)));
-                      sumprobs    = (pmod p)+(pat p)+(pdown p)+(puniv p)+(pinv p);
-                      newmdepth   = (gdepth p) * (pmod p)  `div` sumprobs;
-                      newatdepth  = (gdepth p) * (pat p)   `div` sumprobs;
-                      newdwdepth  = (gdepth p) * (pdown p) `div` sumprobs;
-                      newumdepth  = (gdepth p) * (puniv p) `div` sumprobs;
-                      newinvdepth = (gdepth p) * (pinv p)  `div` sumprobs;
-                    }
-        in p'{mdepth  = newmdepth,
-              atdepth = newatdepth,
-              dwdepth = newdwdepth,
-              umdepth = newumdepth,
-              invdepth= newinvdepth}-}
-              defineParams p (parser (lexer 0 0 (unwords s)))
-
-defaultParams :: Params -> String
-defaultParams p = " numinst = " ++ show (numinst p) ++
-      "\t\t% Number of Instances to Generate.\n numclauses = " ++
-      show (numclauses p) ++
-      "\t\t% Number of Clauses to generate per Instance. \n csize = " ++
-      show (csize p) ++
-      "\t% Size of a Clause. (ie [1,1,1] means same chance for length 1, 2 or 3).\n mods = " ++
-      show (mods p) ++
-      "\t\t% Number of Modalities.\n gdepth = " ++
-      show (gdepth p) ++
-      "\t\t% Global (max) Depth.\n force_depths = " ++
-      show (force_depths p) ++
-      "\t% Force depth per operator.\n mdepth = " ++
-      show (mdepth p) ++
-      "\t\t% Modal Depth.\n atdepth = " ++
-      show (atdepth p) ++
-      "\t\t% @ Depth.\n dwdepth = " ++
-      show (dwdepth p) ++
-      "\t\t% Downarrow Depth.\n umdepth = " ++
-      show (umdepth p) ++
-      "\t\t% Universal Modality Depth.\n invdepth = " ++
-      show (invdepth p) ++
-      "\t\t% Inverse Modality Depth.\n pvars = " ++
-      show (pvars p) ++
-      "\t\t% Number of propositional varsiables.\n nomvars = " ++
-      show (nomvars p) ++
-      "\t\t% Number of nominals.\n stvars = " ++
-      show (stvars p) ++
-      "\t\t% Number of state variables.\n pmod = " ++
-      show (pmod p) ++
-      "\t\t% (Relative) Probability of a modal operator.\n pat = " ++
-      show (pat p) ++
-      "\t\t% (Relative) Probability of an @ operator.\n pdown = " ++
-      show (pdown p) ++
-      "\t\t% (Relative) Probability of a downarrow operator.\n puniv = " ++
-      show (puniv p) ++
-      "\t\t% (Relative) Probability of an universal modality.\n pinv = "
-      ++ show (pinv p) ++
-      "\t\t% (Relative) Probability of an inverse modality.\n pprop = " ++
-      show (pprop p) ++
-      "\t\t% (Relative) Probability of a propositional variable.\n pnom = " ++
-      show (pnom p) ++
-      "\t\t% (Relative) Probability of a nominal.\n psvar = " ++
-      show (psvar p) ++
-      "\t\t% (Relative) Probability of a state variable.\n pneg = " ++
-      show (pneg p) ++
-      "\t\t% (Absolute) Probability of a negation.\n pop = " ++
-      show (pop p) ++
-      "\t\t% (Absolute) Probability of an operator.\n"
-
-getConf :: Params -> IO Params
-
-getConf p = do
-    test <- doesFileExist ".hgenrc"
-    if (test)
-      then do
-            putStr "File .hgenrc exists.\nReading initial parameters from there.\n";
-            fconf <- readFile ".hgenrc"
-            return (defineParams p (parser (lexer 1 1 fconf)))
-      else return p
-
+gpl_tag :: String
+gpl_tag = unlines [
+    "This program is distributed in the hope that it will be useful,",
+    "but WITHOUT ANY WARRANTY; without even the implied warranty of",
+    "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the",
+    "GNU General Public License for more details."]
 
 {- choose: Given
 
@@ -256,10 +137,10 @@ choose :: [Int] -> Int -> Int
 
 choose l n =
     let {
-         select arg@(what,index) here =
+      select arg@(what,idx) here =
         if (what<=0) then arg
-        else if (here>=what) then (0,index)
-         else (what-here,index+1);
+        else if (here>=what) then (0,idx)
+         else (what-here,idx+1);
      --
      maxProb = foldl (+) 0 l;
          indexValue = ceiling (((fromIntegral (n * maxProb))*0.01));

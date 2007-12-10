@@ -13,7 +13,7 @@ where
 import Debug.Trace(trace)
 import Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
-
+import Control.Monad(unless)
 import qualified HyLo.InputFile as IF
 import qualified HyLo.Formula as F
 import HyLo.Signature.Simple
@@ -108,8 +108,7 @@ runWithParams params =
                      "NN"++(show (nomvars params)) ++ "-" ++
                      "NS"++(show (stvars params))
         let frmlist = evalState (generateFormulaList (numinst params) params) x1
-        putStr "Setting the following parameters:\n"
-        putStr (show params)
+        unless (hidesummary params) $ putStr ("Setting the following parameters:\n" ++ show params)
         if (stdout params)
          then putStrLn $ unwords frmlist
          else writeList fname (numinst params) frmlist

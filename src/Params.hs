@@ -175,7 +175,11 @@ options =
    Option ['O']
           ["stdout"]
           (NoArg $ \p -> return p{stdout = True})
-           "display on stdout instead of writing output into files"
+           "display on stdout instead of writing output into files",
+   Option ['H']
+          ["hide-summary"]
+          (NoArg $ \p -> return p{hidesummary = True})
+           "hide summary of the options used"
   ]
 
 
@@ -212,6 +216,7 @@ defaultParams
                pneg          = 50, -- Probability of a negation
                pop           = 50,  -- Probability of an operator
                stdout        = False, -- Wether to save formulas in file or just display the first one on stdout
+               hidesummary   = False, -- Wether to hide or not the summary of parameters used
                showHelp      = False -- Wether to display help instead of running
  }
 
@@ -242,6 +247,7 @@ data Params = Prms{
 	       pneg          ::Int, -- Probability of a negation 
                pop           ::Int,  -- Probability of an operator
                stdout        ::Bool, -- Wether to save formulas in file or just display the first one on stdout
+               hidesummary   ::Bool, -- Wether to hide or not the summary of parameters used
                showHelp      ::Bool -- Wether to display help instead of running
            } 
 

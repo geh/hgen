@@ -76,6 +76,14 @@ options =
           ["help"]
           (NoArg $ \p -> return p{showHelp = True})
           "display this help and exit",
+   Option ['o']
+          ["stdout"]
+          (NoArg $ \p -> return p{stdout = True})
+           "display on stdout instead of writing output into files",
+   Option ['h']
+          ["hide-summary"]
+          (NoArg $ \p -> return p{hidesummary = True})
+           "hide summary of the options used",
    Option ['#']
           ["num-inst"]
           (ReqArg ((not . null) ?-> \s p -> return p{numinst = read s}) "INT")
@@ -84,102 +92,94 @@ options =
           ["num-clauses"]
           (ReqArg ((not . null) ?-> \s p -> return p{numclauses = read s}) "INT")
           "number of clauses per formula",
-   Option ['l']
+   Option []
           ["clause-size"]
           (ReqArg ((not . null) ?-> \s p -> return p{csize = read s}) "[INT]")
           "size of a clause (ie [1,1,1] means same chance for length 1,2 or 3)",
-   Option ['b']
+   Option []
           ["mods"]
           (ReqArg ((not . null) ?-> \s p -> return p{mods = read s}) "INT")
           "number of modalities",
-   Option ['G']
+   Option []
           ["global-depth"]
           (ReqArg ((not .null) ?-> \s p -> return p{gdepth = read s}) "INT")
           "global (maximum) depth",
-   Option ['F']
+   Option []
           ["force-depths"]
           (NoArg $ \p -> return p{force_depths = True})
           "wether or not to impose strict maximum depth per operator",
-   Option ['M']
+   Option []
           ["modal-depth"]
           (ReqArg ((not . null) ?-> \s p -> return p{mdepth = read s}) "INT")
           "modal depth",
-   Option ['A']
+   Option []
           ["at-depth"]
           (ReqArg ((not . null) ?-> \s p -> return p{atdepth = read s}) "INT")
            "@ depth",
-   Option ['D']
+   Option []
           ["down-arrow-depth"]
           (ReqArg ((not . null) ?-> \s p -> return p{dwdepth = read s}) "INT")
            "down arrow depth",
-   Option ['U']
+   Option []
           ["univ-mod-depth"]
           (ReqArg ((not . null) ?-> \s p -> return p{umdepth = read s}) "INT")
            "universal modality depth",
-   Option ['I']
+   Option []
           ["inv-mod-depth"]
           (ReqArg ((not . null) ?-> \s p -> return p{invdepth = read s}) "INT")
            "inverse modality depth",
-   Option ['P']
+   Option []
           ["prop-vars"]
           (ReqArg ((not . null) ?-> \s p -> return p{pvars = read s}) "INT")
            "number of propositional variables",
-   Option ['N']
+   Option []
           ["nom-vars"]
           (ReqArg ((not . null) ?-> \s p -> return p{nomvars = read s}) "INT")
            "number of nominal variables",
-   Option ['S']
+   Option []
           ["state-vars"]
           (ReqArg ((not . null) ?-> \s p -> return p{nomvars = read s}) "INT")
            "number of state variables",
-   Option ['m']
+   Option []
           ["proba-mod"]
           (ReqArg ((not . null) ?-> \s p -> return p{pmod = read s}) "INT")
            "probability of a modal operator",
-   Option ['a']
+   Option []
           ["proba-at"]
           (ReqArg ((not . null) ?-> \s p -> return p{pat = read s}) "INT")
            "probability of a @ operator",
-   Option ['d']
+   Option []
           ["proba-down"]
           (ReqArg ((not . null) ?-> \s p -> return p{pdown = read s}) "INT")
            "probability of a down arrow operator",
-   Option ['u']
+   Option []
           ["proba-univ"]
           (ReqArg ((not . null) ?-> \s p -> return p{puniv = read s}) "INT")
            "probability of a universal modality",
-   Option ['i']
+   Option []
           ["proba-inv"]
           (ReqArg ((not . null) ?-> \s p -> return p{pinv = read s}) "INT")
            "probability of an inverse modality",
-   Option ['p']
+   Option []
           ["proba-prop"]
           (ReqArg ((not . null) ?-> \s p -> return p{pprop = read s}) "INT")
            "probability of a proposition",
-   Option ['n']
+   Option []
           ["proba-nom"]
           (ReqArg ((not . null) ?-> \s p -> return p{pnom = read s}) "INT")
            "probability of a nominal",
-   Option ['s']
+   Option []
           ["proba-state"]
           (ReqArg ((not . null) ?-> \s p -> return p{psvar = read s}) "INT")
            "probability of a state variable",
-   Option ['g']
+   Option []
           ["proba-neg"]
           (ReqArg ((not . null) ?-> \s p -> return p{pneg = read s}) "INT")
            "probability of a negation",
-   Option ['o']
+   Option []
           ["proba-op"]
           (ReqArg ((not . null) ?-> \s p -> return p{pop = read s}) "INT")
-           "probability of an operator",
-   Option ['O']
-          ["stdout"]
-          (NoArg $ \p -> return p{stdout = True})
-           "display on stdout instead of writing output into files",
-   Option ['H']
-          ["hide-summary"]
-          (NoArg $ \p -> return p{hidesummary = True})
-           "hide summary of the options used"
+           "probability of an operator"
   ]
 
 

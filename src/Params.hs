@@ -80,7 +80,7 @@ options =
           ["stdout"]
           (NoArg $ \p -> return p{stdout = True})
            "display on stdout instead of writing output into files",
-   Option ['h']
+   Option ['H']
           ["hide-summary"]
           (NoArg $ \p -> return p{hidesummary = True})
            "hide summary of the options used",
@@ -138,7 +138,7 @@ options =
            "number of nominal variables",
    Option []
           ["state-vars"]
-          (ReqArg ((not . null) ?-> \s p -> return p{nomvars = read s}) "INT")
+          (ReqArg ((not . null) ?-> \s p -> return p{stvars = read s}) "INT")
            "number of state variables",
    Option []
           ["proba-mod"]

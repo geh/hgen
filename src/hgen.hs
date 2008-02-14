@@ -34,6 +34,7 @@ data Formula
     | For  [Formula]
     | Fbox Int Formula
     | Fubox Formula
+    | Fdubox Formula
     | Fibox Int Formula
     | Fat Int Formula
     | Fatv Int Formula
@@ -56,8 +57,9 @@ probsOp p =
                     (dzero (atdepth p))  * (pat p),
                     (dzero (dwdepth p))  * (pdown p),
                     (dzero (umdepth p))  * (puniv p),
+                    (dzero (dumdepth p)) * (pduniv p),
                     (dzero (invdepth p)) * (pinv p)]
-              else [pmod p, pat p, pdown p, puniv p, pinv p]
+              else [pmod p, pat p, pdown p, pduniv p, pinv p]
 
 -- probsProp : Given the set of parameters (which varies as the
 -- formula grows) and a list of atoms, it returns the probability of an
@@ -353,7 +355,16 @@ genOps sh@(s:shapes) p vlist =
                              f <- randNeg (Fubox  orform)(pneg p)
                              res <- genOps shapes p' vlist
                              return (f:res)
-                    5 ->  do -- INV Case
+                    5 ->  do -- DIFF UNIV Case
+                             let p' = p{dumdepth = (dumdepth p)-1}
+                             orform <- genDisjunct s
+                                                   p'
+                                                   vlist
+                                                   (For [])
+                             f <- randNeg (Fdubox  orform)(pneg p)
+                             res <- genOps shapes p' vlist
+                             return (f:res)
+                    6 ->  do -- INV Case
                              let p' = p{invdepth = (invdepth p)-1}
                              orform <- genDisjunct s
                                                    p'
@@ -397,6 +408,7 @@ hmpro (Fnom _) = 0
 hmpro (Fvar _) = 0
 hmpro (Fnot f) = hmpro f
 hmpro (Fubox f) = hmpro f
+hmpro (Fdubox f) = hmpro f
 hmpro (For fl) = sum (map hmpro fl)
 hmpro (Fbox _ f) = hmpro f
 hmpro (Fat _ f) = hmpro f
@@ -409,6 +421,7 @@ hmnom (Fnom _) = 1
 hmnom (Fvar _) = 0
 hmnom (Fnot f) = hmnom f
 hmnom (Fubox f) = hmnom f
+hmnom (Fdubox f) = hmnom f
 hmnom (For fl) = sum (map hmnom fl)
 hmnom (Fbox _ f) = hmnom f
 hmnom (Fat _ f) = hmnom f
@@ -422,6 +435,7 @@ hmat (Fnom _) = 0
 hmat (Fvar _) = 0
 hmat (Fnot f) = hmat f
 hmat (Fubox f) = hmat f
+hmat (Fdubox f) = hmat f
 hmat (For fl) = sum (map hmat fl)
 hmat (Fbox _ f) = hmat f
 hmat (Fat _ f) = 1 + (hmat f)
@@ -466,6 +480,9 @@ sanitize2 p (Fnot f)    = do { res<- sanitize2 p f;
 sanitize2 p (Fubox f)    = do { res<- sanitize2 p f;
                              return (Fubox res)
                            }
+sanitize2 p (Fdubox f)   = do { res<- sanitize2 p f;
+                             return (Fdubox res)
+                           }
 sanitize2 p (Fibox n f)    = do { res<- sanitize2 p f;
                              return (Fibox n res)
                            }
@@ -493,6 +510,7 @@ listVars (Fnom _)    = []
 listVars (Fvar n)    = [n]
 listVars (Fnot f)    = listVars f
 listVars (Fubox f)   = listVars f
+listVars (Fdubox f)   = listVars f
 listVars (Fibox _ f)   = listVars f
 listVars (For fl)    = concat (map listVars fl)
 listVars (Fbox _ f)  = listVars f
@@ -508,6 +526,7 @@ changeProp _ _ (Fvar n) = Fvar n
 changeProp pos n (Fnot f) = Fnot (changeProp pos n f)
 changeProp pos n (Fbox m f) = Fbox m (changeProp pos n f)
 changeProp pos n (Fubox f) = Fubox (changeProp pos n f)
+changeProp pos n (Fdubox f) = Fdubox (changeProp pos n f)
 changeProp pos n (Fibox m f) = Fibox m (changeProp pos n f)
 changeProp pos n (Fat m f) = Fat m (changeProp pos n f)
 changeProp pos n (Fatv m f) = Fatv m (changeProp pos n f)
@@ -525,6 +544,7 @@ changeNom _ _ (Fvar  n)    = Fvar n
 changeNom pos n (Fnot f)   = Fnot (changeNom pos n f)
 changeNom pos n (Fbox m f) = Fbox m (changeNom pos n f)
 changeNom pos n (Fubox f)  = Fubox (changeNom pos n f)
+changeNom pos n (Fdubox f)  = Fdubox (changeNom pos n f)
 changeNom pos n (Fibox m f)  = Fibox m (changeNom pos n f)
 changeNom pos n (Fat m f)  = Fat m (changeNom pos n f)
 changeNom pos n (Fatv m f) = Fatv m (changeNom pos n f)
@@ -543,6 +563,7 @@ changeAt _ _ (Fvar  n)    = Fvar n
 changeAt pos n (Fnot f)   = Fnot (changeAt pos n f)
 changeAt pos n (Fbox m f) = Fbox m (changeAt pos n f)
 changeAt pos n (Fubox f)  = Fubox (changeAt pos n f)
+changeAt pos n (Fdubox f) = Fdubox (changeAt pos n f)
 changeAt pos n (Fibox m f)  = Fibox m (changeAt pos n f)
 changeAt _ n (Fat _ f)  = Fatv n f
 changeAt pos n (Fatv m f) = Fatv m (changeAt pos n f)
@@ -632,6 +653,7 @@ toHyLoFormula (Fand   fs) = foldr1 (F.:&:) $ map toHyLoFormula fs
 toHyLoFormula (For    fs) = foldr1 (F.:|:) $ map toHyLoFormula fs
 toHyLoFormula (Fnot    f) = F.Neg $ toHyLoFormula f
 toHyLoFormula (Fubox   f) = F.A   $ toHyLoFormula f
+toHyLoFormula (Fdubox  f) = F.D   $ toHyLoFormula f
 toHyLoFormula (Fbox  i f) = F.Box  (RelSymbol i)    $ toHyLoFormula f
 toHyLoFormula (Fibox i f) = F.Box  (InvRelSymbol i) $ toHyLoFormula f
 toHyLoFormula (Fat   i f) = F.At   (NomSymbol i)    $ toHyLoFormula f
@@ -682,6 +704,10 @@ sanitize1 p l (Fnot f) =
 sanitize1 p l (Fubox f) =
     do { res <- sanitize1 p l f;
      return (Fubox res)
+     }
+sanitize1 p l (Fdubox f) =
+    do { res <- sanitize1 p l f;
+     return (Fdubox res)
      }
 sanitize1 p l (Fbox n f) =
     do { res <- sanitize1 p l f;

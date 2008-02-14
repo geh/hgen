@@ -125,6 +125,10 @@ options =
           (ReqArg ((not . null) ?-> \s p -> return p{umdepth = read s}) "INT")
            "universal modality depth",
    Option []
+          ["diff-univ-mod-depth"]
+          (ReqArg ((not . null) ?-> \s p -> return p{dumdepth = read s}) "INT")
+           "difference universal modality depth",
+   Option []
           ["inv-mod-depth"]
           (ReqArg ((not . null) ?-> \s p -> return p{invdepth = read s}) "INT")
            "inverse modality depth",
@@ -156,6 +160,10 @@ options =
           ["proba-univ"]
           (ReqArg ((not . null) ?-> \s p -> return p{puniv = read s}) "INT")
            "probability of a universal modality",
+   Option []
+          ["proba-diff-univ"]
+          (ReqArg ((not . null) ?-> \s p -> return p{pduniv = read s}) "INT")
+           "probability of a difference universal modality",
    Option []
           ["proba-inv"]
           (ReqArg ((not . null) ?-> \s p -> return p{pinv = read s}) "INT")
@@ -201,6 +209,7 @@ defaultParams
                atdepth       = 2, -- @ Depth.
                dwdepth       = 0, -- Downarrow Depth.
                umdepth       = 0, -- Universal Modality Depth.
+               dumdepth      = 0, -- Difference Universal Modality Depth.
                invdepth      = 0, -- Inverse Modality Depth.
                pvars         = 5, -- Number of prop vars.
                nomvars       = 5, -- Number of nominals.
@@ -209,6 +218,7 @@ defaultParams
                pat           = 1, -- Probability of an @ operator
                pdown         = 0, -- Probability of a downarrow operator
                puniv         = 0, -- Probability of an univ. modality
+               pduniv        = 0, -- Probability of an diff. univ. modality
                pinv          = 0, -- Probability of an inv. modality
                pprop         = 1, -- Probability of a proposition
                pnom          = 1, -- Probability of a nominal
@@ -232,6 +242,7 @@ data Params = Prms{
 	       atdepth       ::Int, -- @ Depth.
 	       dwdepth       ::Int, -- Downarrow Depth.
 	       umdepth       ::Int, -- Universal Modality Depth.
+               dumdepth      ::Int, -- Difference Universal Modality Depth.
                invdepth      ::Int, -- Inverse Modality Depth.
 	       pvars         ::Int, -- Number of prop vars.
 	       nomvars       ::Int, -- Number of nominals.
@@ -240,6 +251,7 @@ data Params = Prms{
 	       pat           ::Int, -- Probability of an @ operator 
 	       pdown         ::Int, -- Probability of a downarrow operator
 	       puniv         ::Int, -- Probability of an universal modality
+               pduniv        ::Int, -- Probability of an diff. univ. modality
                pinv          ::Int, -- Probability of an inverse modality
 	       pprop         ::Int, -- Probability of a proposition
 	       pnom          ::Int, -- Probability of a nominal
@@ -261,21 +273,23 @@ instance Show Params where
 	        "Modal Depth                               : mdepth = " ++ show (mdepth p) ++ "\n" ++
 	        "@ Depth                                   : atdepth = " ++ show (atdepth p) ++ "\n" ++
 	        "Downarrow Depth                           : dwdepth = " ++ show (dwdepth p) ++ "\n" ++
-	        "Universal Modality Depth                  : umdepth = " ++ show (umdepth p) ++ "\n" ++
-            "Inverse Modality Depth                    : invdepth = " ++ show (invdepth p) ++ "\n" ++
+                "Universal Modality Depth                  : umdepth = " ++ show (umdepth p) ++ "\n" ++
+                "Difference Universal Modality Depth       : dumdepth = " ++ show (dumdepth p) ++ "\n" ++
+                "Inverse Modality Depth                    : invdepth = " ++ show (invdepth p) ++ "\n" ++
 	        "Number of propositional variables         : pvars = " ++ show (pvars p) ++ "\n" ++
 	        "Number of nominals                        : nomvars = " ++ show (nomvars p) ++ "\n" ++
 	        "Number of state variables                 : stvars = " ++ show (stvars p) ++ "\n" ++
 	        "Probability of a modal operator           : pmod = " ++ show (pmod p) ++ "\n" ++
 	        "Probability of an @ operator              : pat = " ++ show (pat p) ++ "\n" ++
 	        "Probability of a downarrow operator       : pdown = " ++ show (pdown p) ++ "\n" ++
-	        "Probability of an universal modality      : puniv = " ++ show (puniv p) ++ "\n" ++
-            "Probability of an inverse modality        : pinv = " ++ show (pinv p) ++ "\n" ++
+                "Probability of an universal modality      : puniv = " ++ show (puniv p) ++ "\n" ++
+	        "Probability of a diff. universal modality : pduniv = " ++ show (pduniv p) ++ "\n" ++
+                "Probability of an inverse modality        : pinv = " ++ show (pinv p) ++ "\n" ++
 	        "Probability of a propositional variable   : pprop = " ++ show (pprop p) ++ "\n" ++
 	        "Probability of a nominal                  : pnom = " ++ show (pnom p) ++ "\n" ++
 	        "Probability of a state variable           : psvar = " ++ show (psvar p) ++ "\n" ++
 	        "Probability of a negation                 : pneg = " ++ show (pneg p) ++ "\n" ++
-            "Probability of an operator                : pop = " ++ show (pop p) ++ "\n"
+                "Probability of an operator                : pop = " ++ show (pop p) ++ "\n"
       
 
 

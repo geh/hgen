@@ -5,24 +5,16 @@ License:             GPL
 License-file:        LICENSE
 Author:              Carlos Areces and Juan Heguiabehere
 Maintainer:          areces@loria.fr
-Build-type:          Simple
 Build-Depends:       base >= 3, base < 4,
                      haskell98 >= 1, haskell98 < 2,
                      mtl >= 1, mtl < 2,
                      unix >= 2.1, unix < 3,
                      filepath >= 1, filepath < 2,
                      directory >= 1, directory < 2,
-                     hylolib==1.2
+                     hylolib==1.1-devel-ghc608
 
 Executable:          hgen
 Main-is:             hgen.hs
 other-modules:       Params
 hs-source-dirs:      src
 ghc-options:         -O2 -Wall
-
-Executable:          rewriter
-Main-is:             rewriter.hs
-hs-source-dirs:      src
-ghc-options:         -O2 -Wall
-Build-Depends:       uniplate >= 1.2,
-                     containers

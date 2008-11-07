@@ -11,7 +11,7 @@ module Main (main)
 where
 
 import Debug.Trace(trace)
-import Random(StdGen,randomR,newStdGen)
+import System.Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
 import Control.Monad(unless)
 import qualified HyLo.InputFile as IF

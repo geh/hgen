@@ -23,7 +23,7 @@ Executable          hgen
                        unix >= 2.1, unix < 3,
                        filepath >= 1, filepath < 2,
                        directory >= 1, directory < 2,
-                       hylolib >= 1.2
+                       hylolib == 1.2
 
   if flag(static)
     ghc-options: -static -optl-static -optl-pthread

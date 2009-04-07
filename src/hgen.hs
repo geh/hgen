@@ -117,7 +117,7 @@ runWithParams params =
 
 header :: String
 header = unlines ["hgen " ++ showVersion version,
-                  "C. Areces, D. Gorin, G. Hoffmann and J. Heguiabehere. (c) 2002-2007."]
+                  "C. Areces, D. Gorin, G. Hoffmann and J. Heguiabehere. (c) 2002-2009."]
 
 gpl_tag :: String
 gpl_tag = unlines [

@@ -14,10 +14,12 @@ import Debug.Trace(trace)
 import System.Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
 import Control.Monad(unless)
-import qualified HyLo.InputFile as IF
-import qualified HyLo.Formula as F
-import HyLo.Signature.Simple
+import qualified HyLo.InputFile as IF (write)
+import qualified HyLo.Formula as F (Formula(..))
+import HyLo.Signature.String (NomSymbol(..), PropSymbol(..), RelSymbol(..))
 import System.Environment( getProgName )
+import Text.Regex --( subRegex, mkRegex )
+--import Text.Regex.TDFA
 
 import Data.Version        ( showVersion )
 import Paths_hgen ( version )
@@ -45,10 +47,13 @@ data Shape =
     Shp Int [Shape]
    deriving Show
 
+-- substitute x with y in s
+substitute x y s = subRegex (mkRegex x) s y
+
 -- probsOp : Given the set of parameters (which varies as the formula grows)
 -- it returns the probability of appearance for every operator
---  Downarrow requires another operator as argument: if we run out, no downarrow.
---  This can cause downarrow depth problems!
+--  TODO:Downarrow requires another operator as argument: if we run out, no downarrow.
+--       This can cause downarrow depth problems!
 probsOp :: Params -> [Int]
 probsOp p =
       let dzero x = if (x==0) then 0 else 1
@@ -109,11 +114,16 @@ runWithParams params =
                      "NP"++(show (pvars params)) ++ "-" ++
                      "NN"++(show (nomvars params)) ++ "-" ++
                      "NS"++(show (stvars params))
-        let frmlist = evalState (generateFormulaList (numinst params) params) x1
+        let frmList = evalState (generateFormulaList (numinst params) params) x1
+        let sig = "signature { automatic } \n\ntheory"
+        let frmList1 = map (substitute "NomSymbol " "N") frmList
+        let frmList2 = map (substitute "\"" "") frmList1
+        let frmList3 = map (substitute "RelSymbol " "R") frmList2
+        let frmList4 = map (substitute "PropSymbol " "P") frmList3
         unless (hidesummary params) $ putStr ("Setting the following parameters:\n" ++ show params)
         if (stdout params)
-         then putStrLn $ unwords frmlist
-         else writeList fname (numinst params) frmlist
+         then putStrLn $ unwords $ map (sig ++) frmList4
+         else writeList fname (numinst params) $ map (sig ++) frmList4
 
 header :: String
 header = unlines ["hgen " ++ showVersion version,
@@ -573,14 +583,13 @@ changeAt pos n (For (f1:(f2:fl))) = if ((hmat f1) < pos)
                   then For (f1:[changeAt (pos - (hmat f1)) n (For (f2:fl))])
                   else For ((changeAt pos n f1):(f2:fl))
 
-
 generateFormulaList ::  Int -> Params -> State StdGen [String]
 generateFormulaList 0 _ = return []
-generateFormulaList  n p =  do {
-                frm <- generateFormula p;
-                lfrm <- generateFormulaList (n-1) p;
-                return (frm:lfrm)
-                   }
+generateFormulaList  n p =  
+  do  
+      frm <- generateFormula p
+      lfrm <- generateFormulaList (n-1) p
+      return (frm:lfrm)
 
 -- writeList : Given a filename, and a list of strings,
 --             writes the strings to a file with that name
@@ -643,22 +652,22 @@ nextRlistn range num =
        }
 
 
-type HyLoFormula = F.Formula NomSymbol PropSymbol RelSymbol StateVar
+type HyLoFormula = F.Formula NomSymbol PropSymbol RelSymbol
 
 toHyLoFormula :: Formula -> HyLoFormula
-toHyLoFormula (Fprop  v)  = F.Prop (PropSymbol v)
-toHyLoFormula (Fnom   v)  = F.Nom  (NomSymbol  v)
-toHyLoFormula (Fvar   v)  = F.SVar (StateVar   v)
+toHyLoFormula (Fprop  v)  = F.Prop (PropSymbol $ show v)
+toHyLoFormula (Fnom   v)  = F.Nom  (NomSymbol $ show v)
+toHyLoFormula (Fvar   v)  = F.Nom  (NomSymbol $ show v)
 toHyLoFormula (Fand   fs) = foldr1 (F.:&:) $ map toHyLoFormula fs
 toHyLoFormula (For    fs) = foldr1 (F.:|:) $ map toHyLoFormula fs
 toHyLoFormula (Fnot    f) = F.Neg $ toHyLoFormula f
 toHyLoFormula (Fubox   f) = F.A   $ toHyLoFormula f
 toHyLoFormula (Fdubox  f) = F.D   $ toHyLoFormula f
-toHyLoFormula (Fbox  i f) = F.Box  (RelSymbol i)    $ toHyLoFormula f
-toHyLoFormula (Fibox i f) = F.Box  (InvRelSymbol i) $ toHyLoFormula f
-toHyLoFormula (Fat   i f) = F.At   (NomSymbol i)    $ toHyLoFormula f
-toHyLoFormula (Fatv  i f) = F.Atv  (StateVar i)     $ toHyLoFormula f
-toHyLoFormula (Fdown i f) = F.Down (StateVar i)     $ toHyLoFormula f
+toHyLoFormula (Fbox  i f) = F.Box  (RelSymbol $ show i)    $ toHyLoFormula f
+toHyLoFormula (Fibox i f) = F.Box  (InvRelSymbol $ show i) $ toHyLoFormula f
+toHyLoFormula (Fat   i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
+toHyLoFormula (Fatv  i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
+toHyLoFormula (Fdown i f) = F.Down (NomSymbol $ show i)    $ toHyLoFormula f
 
 
 

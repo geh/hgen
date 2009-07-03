@@ -621,21 +621,6 @@ nextRn n = do {
           }
         }
 
--- nextR : Returns a fresh random number list, range 1-100
--- nextRlist :: Int -> State StdGen [Int]
--- nextRlist n =
---    do { gen <- get;
---     let { ff =  ( \ (nl,rng) -> \_ -> let (nn, nrng) = (randomR (1,100) rng)
---                    in (nn:nl, nrng)) ;
---          (list, lastgen) = foldl
---                              ff
---                             ([],gen)
---                             [1..n]
---           } in do { put lastgen;
---             return list
---             }
---     }
-
 -- nextR : Returns a fresh random number list, range 1-n
 nextRlistn :: Int -> Int -> State StdGen [Int]
 nextRlistn range num =
@@ -669,67 +654,3 @@ toHyLoFormula (Fat   i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
 toHyLoFormula (Fatv  i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
 toHyLoFormula (Fdown i f) = F.Down (NomSymbol $ show i)    $ toHyLoFormula f
 
-
-
-{- below is Old code. Might be used later.
-
-sanitize:: Params  -> Formula -> State StdGen Formula
-sanitize p f = do {res1 <- sanitize1 p [] f;
-           sanitize2 p res1
-           }
-
-
--- After sanitize1, all state variables are legally bound
-sanitize1 :: Params -> [Int] -> Formula -> State StdGen Formula
-sanitize1 p l (Fdown i f) =
-    do { res <- sanitize1 p (i:l) f;
-     return ( Fdown i res)
-       }
-sanitize1 p [] (Fvar 0) =
-    do { new <- genProp 1 p{ psvar = 0};
-     case (head new) of
-     { Fnot f -> return f;
-       f -> return f;
-       }
-    }
-sanitize1 p l (Fvar 0) =
-    do { rn <- nextRn (length l);
-     return (Fvar (l!!(rn-1)))
-       }
-sanitize1 p [] (Fatv 0 f) =
-    do { rn <- nextRn (nomvars p);
-     res <- sanitize1 p [] f;
-     return (Fat rn res)
-       }
-sanitize1 p l (Fatv 0 f) =
-    do { rn <- nextRn (length l);
-     res <- sanitize1 p l f;
-     return (Fatv (l!!(rn-1)) res)
-       }
-sanitize1 p l (Fnot f) =
-    do { res <- sanitize1 p l f;
-     return (Fnot res)
-     }
-sanitize1 p l (Fubox f) =
-    do { res <- sanitize1 p l f;
-     return (Fubox res)
-     }
-sanitize1 p l (Fdubox f) =
-    do { res <- sanitize1 p l f;
-     return (Fdubox res)
-     }
-sanitize1 p l (Fbox n f) =
-    do { res <- sanitize1 p l f;
-     return (Fbox n res)
-     }
-sanitize1 p l (For fl) =
-    do { res <- mapM (sanitize1 p l) fl;
-     return (For res)
-     }
-sanitize1 p l (Fat n f) =
-    do { res <- sanitize1 p l f;
-     return (Fat n res)
-     }
-sanitize1 _ _ f = return f
-
--}

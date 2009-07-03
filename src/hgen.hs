@@ -18,8 +18,7 @@ import qualified HyLo.InputFile as IF (write)
 import qualified HyLo.Formula as F (Formula(..))
 import HyLo.Signature.String (NomSymbol(..), PropSymbol(..), RelSymbol(..))
 import System.Environment( getProgName )
-import Text.Regex --( subRegex, mkRegex )
---import Text.Regex.TDFA
+import Data.List ( isPrefixOf )
 
 import Data.Version        ( showVersion )
 import Paths_hgen ( version )
@@ -46,9 +45,6 @@ data Formula
 data Shape =
     Shp Int [Shape]
    deriving Show
-
--- substitute x with y in s
-substitute x y s = subRegex (mkRegex x) s y
 
 -- probsOp : Given the set of parameters (which varies as the formula grows)
 -- it returns the probability of appearance for every operator
@@ -116,10 +112,10 @@ runWithParams params =
                      "NS"++(show (stvars params))
         let frmList = evalState (generateFormulaList (numinst params) params) x1
         let sig = "signature { automatic } \n\ntheory"
-        let frmList1 = map (substitute "NomSymbol " "N") frmList
-        let frmList2 = map (substitute "\"" "") frmList1
-        let frmList3 = map (substitute "RelSymbol " "R") frmList2
-        let frmList4 = map (substitute "PropSymbol " "P") frmList3
+        let frmList1 = map (replace "NomSymbol " "N") frmList
+        let frmList2 = map (replace "\"" "") frmList1
+        let frmList3 = map (replace "RelSymbol " "R") frmList2
+        let frmList4 = map (replace "PropSymbol " "P") frmList3
         unless (hidesummary params) $ putStr ("Setting the following parameters:\n" ++ show params)
         if (stdout params)
          then putStrLn $ unwords $ map (sig ++) frmList4
@@ -653,4 +649,13 @@ toHyLoFormula (Fibox i f) = F.Box  (InvRelSymbol $ show i) $ toHyLoFormula f
 toHyLoFormula (Fat   i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
 toHyLoFormula (Fatv  i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
 toHyLoFormula (Fdown i f) = F.Down (NomSymbol $ show i)    $ toHyLoFormula f
+
+-- substring replacement
+replace::(Eq a) => [a] -> [a] -> [a] -> [a]
+replace _  _ [] = []
+replace [] _ _  = []
+replace oldSub newSub list@(hd:tl)
+ = if isPrefixOf oldSub list
+    then newSub ++ replace oldSub newSub (drop (length oldSub) list)
+    else hd : (replace oldSub newSub tl)
 

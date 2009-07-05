@@ -14,11 +14,8 @@ import Debug.Trace(trace)
 import System.Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
 import Control.Monad(unless)
-import qualified HyLo.InputFile as IF (write)
 import qualified HyLo.Formula as F (Formula(..))
-import HyLo.Signature.String (NomSymbol(..), PropSymbol(..), RelSymbol(..))
 import System.Environment( getProgName )
-import Data.List ( isPrefixOf )
 
 import Data.Version        ( showVersion )
 import Paths_hgen ( version )
@@ -112,14 +109,10 @@ runWithParams params =
                      "NS"++(show (stvars params))
         let frmList = evalState (generateFormulaList (numinst params) params) x1
         let sig = "signature { automatic } \n\ntheory"
-        let frmList1 = map (replace "NomSymbol " "N") frmList
-        let frmList2 = map (replace "\"" "") frmList1
-        let frmList3 = map (replace "RelSymbol " "R") frmList2
-        let frmList4 = map (replace "PropSymbol " "P") frmList3
         unless (hidesummary params) $ putStr ("Setting the following parameters:\n" ++ show params)
         if (stdout params)
-         then putStrLn $ unwords $ map (sig ++) frmList4
-         else writeList fname (numinst params) $ map (sig ++) frmList4
+         then putStrLn $ unwords $ map (sig ++) frmList
+         else writeList fname (numinst params) $ map (sig ++) frmList
 
 header :: String
 header = unlines ["hgen " ++ showVersion version,
@@ -405,7 +398,7 @@ generateFormula p =
     shapes <- genShape (numclauses p) (gdepth p) p;
     gd <- genDisjunctList shapes p;
     newf <- mapM (sanitize2 p) gd;
-    return (IF.write $ map toHyLoFormula newf);
+    return (write $ map toHyLoFormula newf);
        }
 
 hmpro :: Formula -> Int
@@ -636,26 +629,41 @@ nextRlistn range num =
 type HyLoFormula = F.Formula NomSymbol PropSymbol RelSymbol
 
 toHyLoFormula :: Formula -> HyLoFormula
-toHyLoFormula (Fprop  v)  = F.Prop (PropSymbol $ show v)
-toHyLoFormula (Fnom   v)  = F.Nom  (NomSymbol $ show v)
-toHyLoFormula (Fvar   v)  = F.Nom  (NomSymbol $ show v)
+toHyLoFormula (Fprop  v)  = F.Prop (PropSymbol v)
+toHyLoFormula (Fnom   v)  = F.Nom  (NomSymbol v)
+toHyLoFormula (Fvar   v)  = F.Nom  (NomSymbol v)
 toHyLoFormula (Fand   fs) = foldr1 (F.:&:) $ map toHyLoFormula fs
 toHyLoFormula (For    fs) = foldr1 (F.:|:) $ map toHyLoFormula fs
 toHyLoFormula (Fnot    f) = F.Neg $ toHyLoFormula f
 toHyLoFormula (Fubox   f) = F.A   $ toHyLoFormula f
 toHyLoFormula (Fdubox  f) = F.D   $ toHyLoFormula f
-toHyLoFormula (Fbox  i f) = F.Box  (RelSymbol $ show i)    $ toHyLoFormula f
-toHyLoFormula (Fibox i f) = F.Box  (InvRelSymbol $ show i) $ toHyLoFormula f
-toHyLoFormula (Fat   i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
-toHyLoFormula (Fatv  i f) = F.At   (NomSymbol $ show i)    $ toHyLoFormula f
-toHyLoFormula (Fdown i f) = F.Down (NomSymbol $ show i)    $ toHyLoFormula f
+toHyLoFormula (Fbox  i f) = F.Box  (RelSymbol i)    $ toHyLoFormula f
+toHyLoFormula (Fibox i f) = F.Box  (InvRelSymbol i) $ toHyLoFormula f
+toHyLoFormula (Fat   i f) = F.At   (NomSymbol i)    $ toHyLoFormula f
+toHyLoFormula (Fatv  i f) = F.At   (NomSymbol i)    $ toHyLoFormula f
+toHyLoFormula (Fdown i f) = F.Down (NomSymbol i)    $ toHyLoFormula f
 
--- substring replacement
-replace::(Eq a) => [a] -> [a] -> [a] -> [a]
-replace _  _ [] = []
-replace [] _ _  = []
-replace oldSub newSub list@(hd:tl)
- = if isPrefixOf oldSub list
-    then newSub ++ replace oldSub newSub (drop (length oldSub) list)
-    else hd : (replace oldSub newSub tl)
+
+-- special signature so that formulas are printed with N1, P1 and R1 names
+
+newtype PropSymbol = PropSymbol Int deriving(Eq, Ord)
+instance Show PropSymbol where
+ show (PropSymbol i) = 'P':(show i)
+
+newtype NomSymbol = NomSymbol Int deriving(Eq, Ord)
+instance Show NomSymbol where
+ show (NomSymbol i) = 'N':(show i)
+
+
+data RelSymbol =    RelSymbol Int
+               | InvRelSymbol Int
+               deriving(Eq, Ord)
+instance Show RelSymbol where
+ show (RelSymbol i)    =  'R'  : (show i)
+ show (InvRelSymbol i) = "-R" ++ (show i)
+
+write :: [HyLoFormula] -> String
+write input = unlines $ "{":addSemicolon (map show input) ++ ["}"]
+    where addSemicolon (x:xs@(_:_)) = (x ++ ";") : addSemicolon xs
+          addSemicolon xs           = xs
 

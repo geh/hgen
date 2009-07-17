@@ -84,6 +84,10 @@ options =
           ["hide-summary"]
           (NoArg $ \p -> return p{hidesummary = True})
            "hide summary of the options used",
+   Option []
+          ["simple"]
+           (NoArg $ \p -> return p{simpleFormat = True})
+           "output formulas in simple format",
    Option ['#']
           ["num-inst"]
           (ReqArg ((not . null) ?-> \s p -> return p{numinst = read s}) "INT")
@@ -225,6 +229,7 @@ defaultParams
                psvar         = 0,  -- Probability of a state variable
                pneg          = 50, -- Probability of a negation
                pop           = 50,  -- Probability of an operator
+               simpleFormat  = False,
                stdout        = False, -- Wether to save formulas in file or just display the first one on stdout
                hidesummary   = False, -- Wether to hide or not the summary of parameters used
                showHelp      = False -- Wether to display help instead of running
@@ -258,6 +263,7 @@ data Params = Prms{
 	       psvar         ::Int, -- Probability of a state variable
 	       pneg          ::Int, -- Probability of a negation 
                pop           ::Int,  -- Probability of an operator
+               simpleFormat  ::Bool,
                stdout        ::Bool, -- Wether to save formulas in file or just display the first one on stdout
                hidesummary   ::Bool, -- Wether to hide or not the summary of parameters used
                showHelp      ::Bool -- Wether to display help instead of running

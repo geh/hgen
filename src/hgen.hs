@@ -50,13 +50,13 @@ data Shape =
 probsOp :: Params -> [Int]
 probsOp p =
       let dzero x = if x==0 then 0 else 1
-          in if not (force_depths p)
-              then [(dzero (mdepth p))   * (pmod p),
-                    (dzero (atdepth p))  * (pat p),
-                    (dzero (dwdepth p))  * (pdown p),
-                    (dzero (umdepth p))  * (puniv p),
-                    (dzero (dumdepth p)) * (pduniv p),
-                    (dzero (invdepth p)) * (pinv p)]
+          in if not (forceDepths p)
+              then [dzero (mdepth p)   * pmod p,
+                    dzero (atdepth p)  * pat p,
+                    dzero (dwdepth p)  * pdown p,
+                    dzero (umdepth p)  * puniv p,
+                    dzero (dumdepth p) * pduniv p,
+                    dzero (invdepth p) * pinv p]
               else [pmod p, pat p, pdown p, pduniv p, pinv p]
 
 -- probsProp : Given the set of parameters (which varies as the
@@ -70,7 +70,7 @@ probsProp p flist vlist =
         stillPs = dzero $ (pvars p)       - (sum $ map hmpro flist)
         stillNs = dzero $ (nomvars p)     - (sum $ map hmnom flist)
         stillVs = dzero $ (length vlist)  - (sum $ map isVar flist)
-    in [ (pprop p)*stillPs, (pnom p)*stillNs, (psvar p)*stillVs]
+    in [ pprop p * stillPs, pnom p * stillNs, psvar p * stillVs]
 
 main :: IO ()
 main =
@@ -87,7 +87,7 @@ main =
                            then do putStrLn header
                                    progName <- getProgName
                                    putStrLn $ usage (progName ++ " [OPTIONS]")
-                                   putStrLn gpl_tag
+                                   putStrLn gplTag
                                    return ()
                            --
                            else runWithParams params
@@ -122,8 +122,8 @@ header :: String
 header = unlines ["hgen " ++ showVersion version,
                   "C. Areces, D. Gorin, G. Hoffmann and J. Heguiabehere. (c) 2002-2009."]
 
-gpl_tag :: String
-gpl_tag = unlines [
+gplTag :: String
+gplTag = unlines [
     "This program is distributed in the hope that it will be useful,",
     "but WITHOUT ANY WARRANTY; without even the implied warranty of",
     "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the",
@@ -139,13 +139,12 @@ as a probability distribution and n is a random number -}
 
 choose :: [Int] -> Int -> Int
 choose l n =
-    let select arg@(what,idx) here = if what<=0
-                                      then arg
-                                      else if here>=what
-                                            then (0,idx)
-                                            else (what-here,idx+1)
-        maxProb = foldl (+) 0 l
-        indexValue = ceiling $ (fromIntegral $ n * maxProb) * (0.01::Double)
+    let select arg@(what,idx) here
+          | what<=0    = arg
+          | here>=what = (0,idx)
+          | otherwise  = (what-here,idx+1)
+        maxProb = sum l
+        indexValue = ceiling $ fromIntegral (n * maxProb) * (0.01::Double)
     in
         snd $ foldl select (indexValue,1) l
 
@@ -166,10 +165,10 @@ genShape n maxdepth p =
     do r <- nextR
        r2 <- nextR
        let numDisj = choose (csize p) r
-       let pc = (fromIntegral $ (pop p) * numDisj) * (0.01::Double)
+       let pc = fromIntegral (pop p * numDisj) * (0.01::Double)
        let floorpc = floor pc
        let ceilingpc = ceiling pc
-       let numProps = if floorpc == ceilingpc || (((fromIntegral r2)*0.01) < ((fromIntegral ceilingpc) - pc))
+       let numProps = if floorpc == ceilingpc || ((fromIntegral r2 * 0.01) < (fromIntegral ceilingpc - pc))
                        then floorpc
                        else ceilingpc
        rest    <- genShape (n-1) maxdepth p
@@ -185,8 +184,8 @@ genShape n maxdepth p =
 genDisjunct:: Shape -> Params -> [Int] -> Formula -> State StdGen Formula
 genDisjunct (Shp nump sh) p l bannedAtom =
     let
-      end = (sum  $ probsOp p) == 0
-      finalnump = if end then (nump + (length sh)) else nump
+      end = sum  (probsOp p) == 0
+      finalnump = if end then nump + length sh else nump
       finalsh   = if end then [] else sh
     in do
         props <- genProp finalnump p l bannedAtom
@@ -230,34 +229,34 @@ genProp nump p vlist bannedAtom =
 -- takeUsedP : Removes from the bitmap of all possible proposition symbols those already used
 takeUsedP :: [Int] -> [Formula] -> [Int]
 takeUsedP l [] = l
-takeUsedP l ((Fprop n):fl) = takeUsedP ((take (n-1)l)++(0:(drop n l))) fl
-takeUsedP l ((Fnot (Fprop n)):fl) = takeUsedP ((take (n-1)l)++(0:(drop n l))) fl
+takeUsedP l (Fprop n:fl) = takeUsedP ( take (n-1) l ++(0:drop n l)) fl
+takeUsedP l (Fnot (Fprop n):fl) = takeUsedP ( take (n-1) l ++ (0:drop n l)) fl
 takeUsedP l (_:fl) = takeUsedP l fl
 
 -- takeUsedN : Removes from the bitmap of all possible nominals those already used
 takeUsedN :: [Int] -> [Formula] -> [Int]
 takeUsedN l [] = l
-takeUsedN l ((Fnom n):fl) = takeUsedN ((take (n-1)l)++(0:(drop n l))) fl
-takeUsedN l ((Fnot (Fnom n)):fl) = takeUsedN ((take (n-1)l)++(0:(drop n l))) fl
+takeUsedN l (Fnom n:fl) = takeUsedN ( take (n-1) l ++(0:drop n l)) fl
+takeUsedN l (Fnot (Fnom n):fl) = takeUsedN (take (n-1) l ++(0:drop n l)) fl
 takeUsedN l (_:fl) = takeUsedN l fl
 
 -- takeUsedV : Removes from the bitmap of all possible variables symbols those already used
 takeUsedV :: [Int] -> [Formula] -> [Int]
 takeUsedV l [] = l
-takeUsedV l ((Fvar n):fl) = takeUsedV ((take (n-1)l)++(0:(drop n l))) fl
-takeUsedV l ((Fnot (Fvar n)):fl) = takeUsedV ((take (n-1)l)++(0:(drop n l))) fl
+takeUsedV l (Fvar n:fl) = takeUsedV (take (n-1) l ++(0:drop n l)) fl
+takeUsedV l (Fnot (Fvar n):fl) = takeUsedV (take (n-1) l ++(0:drop n l)) fl
 takeUsedV l (_:fl) = takeUsedV l fl
 
 remove ::  [Int] -> [Int] -> [Int]
 remove l [] = l
-remove list (n:nl) = remove ((take (n-1)list)++(0:(drop n list))) nl
+remove list (n:nl) = remove ( take (n-1) list ++ (0:drop n list)) nl
 
 -- addPresent : Adds to a bitmap
 addPresent :: [Int] -> [Int] -> [Int]
 addPresent l [] = l
 addPresent list (n:l) = if n==0 || n > length list
                          then addPresent list l
-                         else addPresent ((take (n-1) list)++(1:(drop n list))) l
+                         else addPresent ( take (n-1) list ++ (1:drop n list)) l
 
 -- genOps : Given a list of shapes (formula structures), returns the
 -- formulas resulting from filling in the blanks in the shapes.
@@ -273,30 +272,30 @@ genOps sh@(s:shapes) p vlist =
         then return []
         else case choose probs rn of
                1 -> do  -- BOX Case
-                       let p' = p{mdepth = (mdepth p)-1}
+                       let p' = p{mdepth = mdepth p -1}
                        orform <- genDisjunct s p' vlist (For [])
                        mod <- nextRn (mods p)
                        f <- randNeg (Fbox mod orform) (pneg p)
                        res <- genOps shapes p' vlist
                        return (f:res)
                2 -> do -- AT Case
-                       let p' = p{atdepth = (atdepth p)-1}
+                       let p' = p{atdepth = atdepth p -1}
                        nom <- nextRn (nomvars p)
                        chanceV' <- nextR
                        let chanceV = if (pnom p == 0) || (nomvars p == 0) then 100 else chanceV'
-                       let atV = not ((pdown p) == 0) && (chanceV > 50)
+                       let atV = (pdown p /= 0) && (chanceV > 50)
                        let avail = addPresent (replicate (stvars p) 0) vlist
                        let var = if all (== 0) avail
                                     then vlist !! (posVar - 1)
                                     else choose avail rn2
-                       let forbAtom = if atV && not ((sum avail) == 0)
+                       let forbAtom = if atV && (sum avail /= 0)
                                        then Fvar var
                                        else Fnom nom
                        let orf =  genDisjunct s
                                               p'
                                               vlist
                                               forbAtom
-                       if atV && (not ((sum avail)== 0))
+                       if atV && (sum avail /= 0)
                           then do orform <- orf
                                   f <- randNeg (Fatv var orform) (pneg p)
                                   res <- genOps shapes p' vlist
@@ -309,7 +308,7 @@ genOps sh@(s:shapes) p vlist =
                                   else genOps sh p vlist
                3 -> do -- DOWN Case
                        -- the generation of \down x.\down y. is allowed
-                       let p' = p{dwdepth = (dwdepth p)-1}
+                       let p' = p{dwdepth = dwdepth p - 1}
                        let avail = remove (replicate (stvars p) 1) vlist
                        let var = choose avail rn2
                        orform <- genDisjunct s
@@ -320,7 +319,7 @@ genOps sh@(s:shapes) p vlist =
                        res <- genOps shapes p' vlist
                        return  (f:res)
                4 ->  do -- UNIV Case
-                        let p' = p{umdepth = (umdepth p)-1}
+                        let p' = p{umdepth = umdepth p - 1}
                         orform <- genDisjunct s
                                               p'
                                               vlist
@@ -329,7 +328,7 @@ genOps sh@(s:shapes) p vlist =
                         res <- genOps shapes p' vlist
                         return (f:res)
                5 ->  do -- DIFF UNIV Case
-                        let p' = p{dumdepth = (dumdepth p)-1}
+                        let p' = p{dumdepth = dumdepth p - 1}
                         orform <- genDisjunct s
                                               p'
                                               vlist
@@ -338,7 +337,7 @@ genOps sh@(s:shapes) p vlist =
                         res <- genOps shapes p' vlist
                         return (f:res)
                6 ->  do -- INV Case
-                        let p' = p{invdepth = (invdepth p)-1}
+                        let p' = p{invdepth = invdepth p - 1}
                         orform <- genDisjunct s
                                               p'
                                               vlist
@@ -405,7 +404,7 @@ hmat (Fubox f)    = hmat f
 hmat (Fdubox f)   = hmat f
 hmat (For fl)     = sum (map hmat fl)
 hmat (Fbox _ f)   = hmat f
-hmat (Fat _ f)    = 1 + (hmat f)
+hmat (Fat _ f)    = 1 + hmat f
 hmat (Fatv _ f)   = hmat f
 hmat (Fdown _ f)  = hmat f
 hmat _            = error "hmat"
@@ -450,7 +449,7 @@ sanitize2 _ f          = return f
 
 
 looseVar :: Int -> Formula -> Bool
-looseVar n f = not(elem n (listVars f))
+looseVar n f = n `notElem` listVars f
 
 listVars :: Formula -> [Int]
 listVars (Fprop _)   = []
@@ -460,7 +459,7 @@ listVars (Fnot f)    = listVars f
 listVars (Fubox f)   = listVars f
 listVars (Fdubox f)  = listVars f
 listVars (Fibox _ f) = listVars f
-listVars (For fl)    = concat (map listVars fl)
+listVars (For fl)    = concatMap listVars fl
 listVars (Fbox _ f)  = listVars f
 listVars (Fat _ f)   = listVars f
 listVars (Fatv n f)  = n:listVars f
@@ -481,9 +480,8 @@ changeProp pos n (Fatv m f)  = Fatv m (changeProp pos n f)
 changeProp pos n (Fdown m f) = Fdown m (changeProp pos n f)
 changeProp pos n (For [f1])  = For [changeProp pos n f1]
 changeProp pos n (For (f1:(f2:fl)))
-        = if (hmpro f1) < pos
-                  then For (f1:[changeProp (pos - (hmpro f1)) n (For (f2:fl))])
-                  else For ((changeProp pos n f1):(f2:fl))
+        | hmpro f1 < pos = For (f1:[changeProp (pos - hmpro f1) n (For (f2:fl))])
+        | otherwise      = For (changeProp pos n f1:(f2:fl))
 changeProp _ _ _             = error "changeProp"
 
 changeNom :: Int -> Int -> Formula -> Formula
@@ -500,9 +498,8 @@ changeNom pos n (Fatv m f)   = Fatv m (changeNom pos n f)
 changeNom pos n (Fdown m f)  = Fdown m (changeNom pos n f)
 changeNom pos n (For [f1])   = For [changeNom pos n f1]
 changeNom pos n (For (f1:(f2:fl)))
-        = if ((hmnom f1) < pos)
-                  then For (f1:[changeNom (pos - (hmnom f1)) n (For (f2:fl))])
-                  else For ((changeNom pos n f1):(f2:fl))
+       | hmnom f1 < pos = For (f1:[changeNom (pos - hmnom f1) n (For (f2:fl))])
+       | otherwise      = For (changeNom pos n f1:(f2:fl))
 changeNom _ _ _              = error "changeNom"
 
 
@@ -520,9 +517,8 @@ changeAt pos n (Fatv m f)   = Fatv m (changeAt pos n f)
 changeAt pos n (Fdown m f)  = Fdown m (changeAt pos n f)
 changeAt pos n (For [f1])   = For [changeAt pos n f1]
 changeAt pos n (For (f1:(f2:fl)))
-        = if ((hmat f1) < pos)
-                  then For (f1:[changeAt (pos - (hmat f1)) n (For (f2:fl))])
-                  else For ((changeAt pos n f1):(f2:fl))
+        | hmat f1 < pos = For (f1:[changeAt (pos - hmat f1) n (For (f2:fl))])
+        | otherwise     = For (changeAt pos n f1:(f2:fl))
 changeAt _ _ _              = error "changeAt"
 
 generateFormulaList ::  Int -> Params -> State StdGen [String]
@@ -576,19 +572,19 @@ toHyLoFormula (Fdown i f) = F.Down (NomSymbol i)    $ toHyLoFormula f
 
 newtype PropSymbol = PropSymbol Int deriving(Eq, Ord)
 instance Show PropSymbol where
- show (PropSymbol i) = 'P':(show i)
+ show (PropSymbol i) = 'P':show i
 
 newtype NomSymbol = NomSymbol Int deriving(Eq, Ord)
 instance Show NomSymbol where
- show (NomSymbol i) = 'N':(show i)
+ show (NomSymbol i) = 'N':show i
 
 
 data RelSymbol =    RelSymbol Int
                | InvRelSymbol Int
                deriving(Eq, Ord)
 instance Show RelSymbol where
- show (RelSymbol i)    =  'R'  : (show i)
- show (InvRelSymbol i) = "-R" ++ (show i)
+ show (RelSymbol i)    =  'R'  : show i
+ show (InvRelSymbol i) = "-R" ++ show i
 
 write :: Params -> [HyLoFormula] -> String
 write params input = unlines $ beginMark:addSemicolon (map show input) ++ [endMark]

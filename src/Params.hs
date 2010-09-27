@@ -110,7 +110,7 @@ options =
           "global (maximum) depth",
    Option []
           ["force-depths"]
-          (NoArg $ \p -> return p{force_depths = True})
+          (NoArg $ \p -> return p{forceDepths = True})
           "wether or not to impose strict maximum depth per operator",
    Option []
           ["modal-depth"]
@@ -196,7 +196,7 @@ options =
 
 
 (?->) :: (String -> Bool) -> (String -> ParamsModifier) -> String -> ParamsModifier
-p ?-> m = \s -> if (not $ null s) && p s
+p ?-> m = \s -> if not (null s) && p s
                   then m s
                   else \_ -> throwError ("Invalid argument: '" ++ s ++ "'")
 
@@ -208,7 +208,7 @@ defaultParams
                csize         = [0,0,1], -- Size of a Clause. (ie [1,1,1] means same chance for length 1,2 or 3)
                mods          = 1, -- Number of Modalities.
                gdepth        = 6, -- Global (maximum) depth
-               force_depths  = False, -- Force global max depth (ignore max depth per operator)
+               forceDepths   = False, -- Force global max depth (ignore max depth per operator)
                mdepth        = 2, -- Modal Depth.
                atdepth       = 2, -- @ Depth.
                dwdepth       = 0, -- Downarrow Depth.
@@ -242,7 +242,7 @@ data Params = Prms{
 	       csize         ::[Int], -- Size of a Clause. (ie [1,1,1] means same chance for length 1,2 or 3)
 	       mods          ::Int, -- Number of Modalities.
 	       gdepth        ::Int, -- Global (maximum) Depth
-	       force_depths  ::Bool, -- whether or not to impose strict maximum depths per operator
+	       forceDepths   ::Bool, -- whether or not to impose strict maximum depths per operator
 	       mdepth        ::Int, -- Modal Depth.
 	       atdepth       ::Int, -- @ Depth.
 	       dwdepth       ::Int, -- Downarrow Depth.
@@ -270,32 +270,30 @@ data Params = Prms{
            } 
 
 instance Show Params where
-  show p  = "Number of Instances to Generate           : numinst = " ++ show (numinst p) ++ "\n" ++
-            "Number of Clauses to Generate per Instance: numclauses = " ++ show (numclauses p) ++ "\n" ++
-	        "Size of a Clause                          : csize = " ++ show (csize p) ++ "\n" ++
-	        "Number of Modalities                      : mods = " ++ show (mods p) ++ "\n" ++
-	        "Global (maximum) Depth                    : gdepth = " ++ show (gdepth p) ++ "\n" ++
-	        "Enformce maximum depths?                  : force_depths = " ++ show (force_depths p) ++ "\n" ++
-	        "Modal Depth                               : mdepth = " ++ show (mdepth p) ++ "\n" ++
-	        "@ Depth                                   : atdepth = " ++ show (atdepth p) ++ "\n" ++
-	        "Downarrow Depth                           : dwdepth = " ++ show (dwdepth p) ++ "\n" ++
-                "Universal Modality Depth                  : umdepth = " ++ show (umdepth p) ++ "\n" ++
-                "Difference Universal Modality Depth       : dumdepth = " ++ show (dumdepth p) ++ "\n" ++
-                "Inverse Modality Depth                    : invdepth = " ++ show (invdepth p) ++ "\n" ++
-	        "Number of propositional variables         : pvars = " ++ show (pvars p) ++ "\n" ++
-	        "Number of nominals                        : nomvars = " ++ show (nomvars p) ++ "\n" ++
-	        "Number of state variables                 : stvars = " ++ show (stvars p) ++ "\n" ++
-	        "Probability of a modal operator           : pmod = " ++ show (pmod p) ++ "\n" ++
-	        "Probability of an @ operator              : pat = " ++ show (pat p) ++ "\n" ++
-	        "Probability of a downarrow operator       : pdown = " ++ show (pdown p) ++ "\n" ++
-                "Probability of an universal modality      : puniv = " ++ show (puniv p) ++ "\n" ++
-	        "Probability of a diff. universal modality : pduniv = " ++ show (pduniv p) ++ "\n" ++
-                "Probability of an inverse modality        : pinv = " ++ show (pinv p) ++ "\n" ++
-	        "Probability of a propositional variable   : pprop = " ++ show (pprop p) ++ "\n" ++
-	        "Probability of a nominal                  : pnom = " ++ show (pnom p) ++ "\n" ++
-	        "Probability of a state variable           : psvar = " ++ show (psvar p) ++ "\n" ++
-	        "Probability of a negation                 : pneg = " ++ show (pneg p) ++ "\n" ++
-                "Probability of an operator                : pop = " ++ show (pop p) ++ "\n"
-      
-
-
+  show p =
+   unlines ["Number of Instances to Generate           : numinst = " ++ show (numinst p),
+            "Number of Clauses to Generate per Instance: numclauses = " ++ show (numclauses p),
+            "Size of a Clause                          : csize = " ++ show (csize p),
+            "Number of Modalities                      : mods = " ++ show (mods p),
+            "Global (maximum) Depth                    : gdepth = " ++ show (gdepth p),
+            "Enformce maximum depths?                  : force-depths = " ++ show (forceDepths p),
+            "Modal Depth                               : mdepth = " ++ show (mdepth p),
+            "@ Depth                                   : atdepth = " ++ show (atdepth p),
+            "Downarrow Depth                           : dwdepth = " ++ show (dwdepth p),
+            "Universal Modality Depth                  : umdepth = " ++ show (umdepth p),
+            "Difference Universal Modality Depth       : dumdepth = " ++ show (dumdepth p),
+            "Inverse Modality Depth                    : invdepth = " ++ show (invdepth p),
+            "Number of propositional variables         : pvars = " ++ show (pvars p),
+            "Number of nominals                        : nomvars = " ++ show (nomvars p),
+            "Number of state variables                 : stvars = " ++ show (stvars p),
+            "Probability of a modal operator           : pmod = " ++ show (pmod p),
+            "Probability of an @ operator              : pat = " ++ show (pat p),
+            "Probability of a downarrow operator       : pdown = " ++ show (pdown p),
+            "Probability of an universal modality      : puniv = " ++ show (puniv p),
+            "Probability of a diff. universal modality : pduniv = " ++ show (pduniv p),
+            "Probability of an inverse modality        : pinv = " ++ show (pinv p),
+            "Probability of a propositional variable   : pprop = " ++ show (pprop p),
+            "Probability of a nominal                  : pnom = " ++ show (pnom p),
+            "Probability of a state variable           : psvar = " ++ show (psvar p),
+            "Probability of a negation                 : pneg = " ++ show (pneg p),
+            "Probability of an operator                : pop = " ++ show (pop p)]

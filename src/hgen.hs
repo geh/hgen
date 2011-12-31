@@ -57,7 +57,7 @@ probsOp p =
                     dzero (umdepth p)  * puniv p,
                     dzero (dumdepth p) * pduniv p,
                     dzero (invdepth p) * pinv p]
-              else [pmod p, pat p, pdown p, pduniv p, pinv p]
+              else [pmod p, pat p, pdown p, puniv p, pduniv p, pinv p]
 
 -- probsProp : Given the set of parameters (which varies as the
 -- formula grows) and a list of atoms, it returns the probability of an
@@ -372,6 +372,7 @@ hmpro (Fubox f)   = hmpro f
 hmpro (Fdubox f)  = hmpro f
 hmpro (For fl)    = sum (map hmpro fl)
 hmpro (Fbox _ f)  = hmpro f
+hmpro (Fibox _ f) = hmpro f
 hmpro (Fat _ f)   = hmpro f
 hmpro (Fatv _ f)  = hmpro f
 hmpro (Fdown _ f) = hmpro f
@@ -386,6 +387,7 @@ hmnom (Fubox f)   = hmnom f
 hmnom (Fdubox f)  = hmnom f
 hmnom (For fl)    = sum (map hmnom fl)
 hmnom (Fbox _ f)  = hmnom f
+hmnom (Fibox _ f) = hmnom f
 hmnom (Fat _ f)   = hmnom f
 hmnom (Fatv _ f)  = hmnom f
 hmnom (Fdown _ f) = hmnom f
@@ -400,6 +402,7 @@ hmat (Fubox f)    = hmat f
 hmat (Fdubox f)   = hmat f
 hmat (For fl)     = sum (map hmat fl)
 hmat (Fbox _ f)   = hmat f
+hmat (Fibox _ f)  = hmat f
 hmat (Fat _ f)    = 1 + hmat f
 hmat (Fatv _ f)   = hmat f
 hmat (Fdown _ f)  = hmat f

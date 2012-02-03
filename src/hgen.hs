@@ -96,11 +96,7 @@ runWithParams :: Params -> IO ()
 runWithParams params =
    do unless (hidesummary params) $ putStr $ "Setting the following parameters:\n" ++ show params
       frmList     <- evalState (generateFormulaList (numinst params) params) `fmap` newStdGen
-      let output  = if stdout params then putStrLn . unwords else writeList (getName params) (numinst params)
-      output $
-        if simpleFormat params
-         then frmList
-         else map ("signature { automatic }\n\ntheory" ++) frmList
+      writeList (getName params) (numinst params) frmList
 
 getName :: Params -> String
 getName params
@@ -365,7 +361,7 @@ generateFormula p =
     do shapes <- genShape (numclauses p) (gdepth p) p
        gd <- genDisjunctList shapes p
        newf <- mapM (sanitize2 p) gd
-       return $ write p $ map toHyLoFormula newf
+       return $ write $ map toHyLoFormula newf
 
 hmpro :: Formula -> Int
 hmpro (Fprop _)   = 1
@@ -586,9 +582,8 @@ instance Show RelSymbol where
  show (RelSymbol i)    =  'R'  : show i
  show (InvRelSymbol i) = "-R" ++ show i
 
-write :: Params -> [HyLoFormula] -> String
-write params input = unlines $ beginMark:addSemicolon (map show input) ++ [endMark]
+write :: [HyLoFormula] -> String
+write input = unlines $ "begin":addSemicolon (map show input) ++ ["end"]
     where addSemicolon (x:xs@(_:_)) = (x ++ ";") : addSemicolon xs
           addSemicolon xs           = xs
-          (beginMark,endMark) = if simpleFormat params then ("begin","end") else ("{","}")
 

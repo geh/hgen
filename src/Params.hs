@@ -76,18 +76,10 @@ options =
           ["help"]
           (NoArg $ \p -> return p{showHelp = True})
           "display this help and exit",
-   Option ['o']
-          ["stdout"]
-          (NoArg $ \p -> return p{stdout = True})
-           "display on stdout instead of writing output into files",
    Option ['H']
           ["hide-summary"]
           (NoArg $ \p -> return p{hidesummary = True})
            "hide summary of the options used",
-   Option []
-          ["simple"]
-           (NoArg $ \p -> return p{simpleFormat = True})
-           "output formulas in simple format",
    Option ['#']
           ["num-inst"]
           (ReqArg ((not . null) ?-> \s p -> return p{numinst = read s}) "INT")

@@ -15,7 +15,7 @@ where
 import Debug.Trace(trace)
 import System.Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
-import Control.Monad(unless)
+import Control.Monad(unless, when)
 import qualified HyLo.Formula as F (Formula(..))
 import Prelude hiding ( mod )
 
@@ -83,8 +83,11 @@ main = do params <- cmdArgs_ $ defaultParams += summary header += details gplTag
 runWithParams :: Params -> IO ()
 runWithParams params =
    do unless (hidesummary params) $ putStr $ "Setting the following parameters:\n" ++ show params
-      frmList     <- evalState (generateFormulaList (numinst params) params) `fmap` newStdGen
-      writeList (getName params) (numinst params) frmList
+      (frmList,dfrmList)     <- evalState (generateFormulaList (numinst params) params) `fmap` newStdGen
+      let name = getName params
+      let dname = 'd':name
+      writeList name (numinst params) frmList
+      when (gendefaults params) $ writeList dname (numinst params) dfrmList
 
 getName :: Params -> String
 getName params
@@ -345,12 +348,13 @@ genDisjunctList (s:shapes) p =
        rdisj <- genDisjunctList shapes p
        return (disj:rdisj)
 
-generateFormula ::  Params -> State StdGen String
+generateFormula ::  Params -> State StdGen (String,String)
 generateFormula p =
     do shapes <- genShape (numclauses p) (gdepth p) p
        gd <- genDisjunctList shapes p
        newf <- mapM (sanitize2 p) gd
-       return $ write $ map toHyLoFormula newf
+       let forms = map toHyLoFormula newf
+       return (simpleOutput forms, defaultOutput forms)
 
 hmpro :: Formula -> Int
 hmpro (Fprop _)   = 1
@@ -509,12 +513,12 @@ changeAt pos n (For (f1:(f2:fl)))
         | otherwise     = For (changeAt pos n f1:(f2:fl))
 changeAt _ _ _              = error "changeAt"
 
-generateFormulaList ::  Int -> Params -> State StdGen [String]
-generateFormulaList 0 _ = return []
+generateFormulaList ::  Int -> Params -> State StdGen ([String],[String])
+generateFormulaList 0 _ = return ([],[])
 generateFormulaList n p =
-  do frm <- generateFormula p
-     lfrm <- generateFormulaList (n-1) p
-     return (frm:lfrm)
+  do (frm, dfrm) <- generateFormula p
+     (lfrm, ldfrm) <- generateFormulaList (n-1) p
+     return (frm:lfrm, dfrm:ldfrm)
 
 -- writeList : Given a filename, and a list of strings,
 --             writes the strings to a file with that name
@@ -574,8 +578,24 @@ instance Show RelSymbol where
  show (RelSymbol i)    =  'R'  : show i
  show (InvRelSymbol i) = "-R" ++ show i
 
-write :: [HyLoFormula] -> String
-write input = unlines $ "begin":addSemicolon (map show input) ++ ["end"]
-    where addSemicolon (x:xs@(_:_)) = (x ++ ";") : addSemicolon xs
-          addSemicolon xs           = xs
+simpleOutput :: [HyLoFormula] -> String
+simpleOutput input = unlines $ "begin":addSemicolon (map show input) ++ ["end"]
 
+defaultOutput :: [HyLoFormula] -> String
+defaultOutput input
+  | len < 3   = error "For default output, at least 3 clauses needed."
+  | otherwise = go facts def csq
+  where
+    len = length input - 1
+    lenfacts = len `div` 2
+    facts = take lenfacts input
+    def = take (len-lenfacts) $ drop lenfacts input
+    csq = F.Neg $ last input
+    go fs ds cs = unlines $
+       "classical":"facts:":addSemicolon (map show fs) ++ ["defaults:"] ++ toDefault (map show ds) ++ ["consequence:"] ++ [show cs]
+
+addSemicolon :: [String] -> [String]
+addSemicolon xs = map (\x -> x ++ ";") xs
+
+toDefault :: [String] -> [String]
+toDefault xs = map (\x -> "T --> " ++ x ++ ";") xs

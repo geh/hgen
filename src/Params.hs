@@ -36,6 +36,7 @@ defaultParams = record Params{}
              , simpleFormat  := False
              , stdout        := False += help "Save formulas in file or just display the first one on stdout"
              , hidesummary   := False += name "H" += name "hide-summary" += help "Hide summary of parameters used"
+             , gendefaults   := False += name "gen-defaults" += help "Generate deftab formula (normal default)"
              ]
 
 
@@ -68,6 +69,7 @@ data Params = Params{
        pop           ::Int,  -- Probability of an operator
        simpleFormat  ::Bool,
        stdout        ::Bool, -- Wether to save formulas in file or just display the first one on stdout
-       hidesummary   ::Bool  -- Wether to hide or not the summary of parameters used
+       hidesummary   ::Bool,  -- Wether to hide or not the summary of parameters used
+       gendefaults   ::Bool
    } deriving (Show, Data, Typeable)
 

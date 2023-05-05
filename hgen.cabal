@@ -1,5 +1,5 @@
 Name:                hgen
-Version:             1.4.0
+Version:             1.5.0
 Synopsis:            Random generation of modal and hybrid logic formulas
 Description:         Random generation of modal and hybrid logic formulas
 Category:            Theorem Provers
@@ -25,7 +25,7 @@ Executable          hgen
                        mtl >= 2, mtl < 3,
                        filepath >= 1, filepath < 2,
                        directory >= 1, directory < 2,
-                       hylolib == 1.4.*
+                       hylolib >= 1.5
 
   if flag(static)
     ghc-options: -static -optl-static -optl-pthread

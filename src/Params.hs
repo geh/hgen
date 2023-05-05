@@ -21,7 +21,7 @@ getParams =
                         Just f  -> do rc_args <- words <$> readFile f
                                       return $  parseCmds rc_args clp_0
                                               `catchError`
-                                                (\e -> fail $ f ++ ":\n" ++ e)
+                                                (\e -> error $ f ++ ":\n" ++ e)
        --
        cmdline_args   <- getArgs
        --
@@ -63,8 +63,8 @@ parseCmds :: [String] -> Params -> Either ParsingErrMsg Params
 parseCmds argv params =
   case getOpt RequireOrder options argv of
     (pMods, [],  []) -> thread pMods params
-    (   _, unk,  []) -> fail $ "Unknown option: " ++ unwords unk
-    (   _,   _,errs) -> fail $ unlines errs
+    (   _, unk,  []) -> error $ "Unknown option: " ++ unwords unk
+    (   _,   _,errs) -> error $ unlines errs
 
 
 thread :: Monad m => [a -> m a] -> a -> m a

@@ -82,7 +82,7 @@ main = do params <- cmdArgs_ $ defaultParams += summary header += details gplTag
 
 runWithParams :: Params -> IO ()
 runWithParams params =
-   do unless (hidesummary params) $ putStr $ "Setting the following parameters:\n" ++ show params
+   do unless (hidesummary params) $ putStrLn $ "Setting the following parameters:\n" ++ show params
       (frmList,dfrmList)     <- evalState (generateFormulaList (numinst params) params) `fmap` newStdGen
       let name = getName params
       let dname = 'd':name

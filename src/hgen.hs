@@ -1,3 +1,5 @@
+{-# LANGUAGE CPP #-}
+
 -- TODO : deep binding of downarrow
 -- TODO : Maximum depth exceded (check arguments prob=0 => maxdepth=0)
 -- TODO : Whe one operator reaches maximum depth we distribute its probability
@@ -15,8 +17,10 @@ import System.Random(StdGen,randomR,newStdGen)
 import Control.Monad.State(get,put,State,evalState)
 import Control.Monad(unless)
 import qualified HyLo.Formula as F (Formula(..))
-import System.Environment( getProgName )
 import Prelude hiding ( mod )
+
+import System.Console.CmdArgs
+   ( details, summary, (+=), cmdArgs_ )
 
 import Data.Version        ( showVersion )
 import Paths_hgen ( version )
@@ -73,24 +77,8 @@ probsProp p flist vlist =
     in [ pprop p * stillPs, pnom p * stillNs, psvar p * stillVs]
 
 main :: IO ()
-main =
-    do p <- getParams
-       case p of
-         Left  err    -> do putStrLn header
-                            putStrLn err
-                            progName <- getProgName
-                            putStrLn $ "Try `" ++ progName ++ " --help' " ++
-                                        "for more information"
-                            return ()
-         --
-         Right params -> if showHelp params
-                           then do putStrLn header
-                                   progName <- getProgName
-                                   putStrLn $ usage (progName ++ " [OPTIONS]")
-                                   putStrLn gplTag
-                                   return ()
-                           --
-                           else runWithParams params
+main = do params <- cmdArgs_ $ defaultParams += summary header += details gplTag
+          runWithParams params
 
 runWithParams :: Params -> IO ()
 runWithParams params =
@@ -116,10 +104,11 @@ getName params
 
 header :: String
 header = unlines ["hgen " ++ showVersion version,
-                  "C. Areces, D. Gorin, G. Hoffmann and J. Heguiabehere. (c) 2002-2009."]
+                  "Compiled on " ++ __DATE__ ++ ", at " ++ __TIME__,
+                  "C. Areces, D. Gorin, G. Hoffmann and J. Heguiabehere."]
 
-gplTag :: String
-gplTag = unlines [
+gplTag :: [String]
+gplTag = [
     "This program is distributed in the hope that it will be useful,",
     "but WITHOUT ANY WARRANTY; without even the implied warranty of",
     "MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the",

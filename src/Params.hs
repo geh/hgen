@@ -33,8 +33,6 @@ defaultParams = record Params{}
              , psvar         := 0  += name "proba-state" += help "Probability of a state variable"
              , pneg          := 50 += name "proba-neg"   += help "Probability of a negation"
              , pop           := 50 += name "proba-op"    += help "Probability of an operator"
-             , simpleFormat  := False
-             , stdout        := False += help "Save formulas in file or just display the first one on stdout"
              , hidesummary   := False += name "H" += name "hide-summary" += help "Hide summary of parameters used"
              , gendefaults   := False += name "gen-defaults" += help "Generate deftab formula (normal default)"
              ]
@@ -67,8 +65,6 @@ data Params = Params{
        psvar         ::Int, -- Probability of a state variable
        pneg          ::Int, -- Probability of a negation
        pop           ::Int,  -- Probability of an operator
-       simpleFormat  ::Bool,
-       stdout        ::Bool, -- Wether to save formulas in file or just display the first one on stdout
        hidesummary   ::Bool,  -- Wether to hide or not the summary of parameters used
        gendefaults   ::Bool
    } deriving (Show, Data, Typeable)

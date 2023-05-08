@@ -9,7 +9,7 @@ Author:              Carlos Areces and Juan Heguiabehere
 Maintainer:          areces@loria.fr
 Homepage:            http://www.glyc.dc.uba.ar/intohylo/hgen.php
 Build-type:          Simple
-Cabal-version:       >= 2
+Cabal-version:       >= 2.0
 
 Flag static
   Description: Build a static binary

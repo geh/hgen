@@ -95,7 +95,7 @@ getName :: Params -> String
 getName params
  = "hcnf" ++
     "C"  ++ show (numclauses params) ++ "-" ++
-    "S"  ++ show (csize params)      ++ "-" ++
+    "S"  ++ (csize params)           ++ "-" ++
     "M"  ++ show (mods params)       ++ "-" ++
     "GD" ++ show (gdepth params)     ++ "-" ++
 --  "@D" ++ show (atdepth  params)   ++ "-" ++
@@ -148,13 +148,13 @@ genShape:: Int -> Int -> Params -> State StdGen [Shape]
 genShape 0 _ _ = return []
 genShape n 0 p =
       do r <- nextR
-         let numDisj = choose (csize p) r
+         let numDisj = choose (read $ csize p) r
          rest <- genShape (n-1) 0 p
          return $ (Shp numDisj []):rest
 genShape n maxdepth p =
     do r <- nextR
        r2 <- nextR
-       let numDisj = choose (csize p) r
+       let numDisj = choose (read $ csize p) r
        let pc = fromIntegral (pop p * numDisj) * (0.01::Double)
        let floorpc = floor pc
        let ceilingpc = ceiling pc

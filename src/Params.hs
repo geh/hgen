@@ -9,7 +9,7 @@ defaultParams :: Annotate Ann
 defaultParams = record Params{}
              [ numinst       := 1 += name "#" += help "Number of Instances to Generate"
              , numclauses    := 5 += name "c" += name "num-clauses" += help "Number of Clauses to Generate per Instance"
-             , csize         := [0,0,1] += name "clause-size" += help "Size of a Clause (ie [1,1,1] means same chance for length 1,2 or 3"
+             , csize         := "[0,0,1]" += name "clause-size" += help "Size of a Clause (ie [1,1,1] means same chance for length 1,2 or 3). Default: [0,0,1]"
              , mods          := 1  += help "Number of Modalities"
              , gdepth        := 6  += name "global-depth" += help "Global (maximum) depth"
              , forceDepths   := False += name "force-depths" += help "Force global max depth (ignore max depth per operator)"
@@ -41,7 +41,7 @@ defaultParams = record Params{}
 data Params = Params{
        numinst       ::Int, -- Number of Instances to Generate.
        numclauses    ::Int, -- Number of Clauses to Generate per Instance.
-       csize         ::[Int], -- Size of a Clause. (ie [1,1,1] means same chance for length 1,2 or 3)
+       csize         ::String, -- Size of a Clause. (ie [1,1,1] means same chance for length 1,2 or 3)
        mods          ::Int, -- Number of Modalities.
        gdepth        ::Int, -- Global (maximum) Depth
        forceDepths   ::Bool, -- whether or not to impose strict maximum depths per operator

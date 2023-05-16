@@ -584,23 +584,19 @@ simpleOutput :: [HyLoFormula] -> String
 simpleOutput input = unlines $ "begin":addSemicolon (map show input) ++ ["end"]
 
 defaultOutput2 :: [HyLoFormula] -> String
-defaultOutput2 input
-  | length input < 3   = error "For default output, at least 3 clauses needed."
-  | otherwise = go facts def csq
-  where
-    len = length input - 1
-    lenfacts = len `div` 2
-    facts = take lenfacts input
-    def = take (len-lenfacts) $ drop lenfacts input
-    csq = F.Neg $ last input
-    go fs ds cs = unlines $
-       "classical":"facts:":addSemicolon (map show fs) ++ ["defaults:"] ++ toDefault (map show ds) ++ ["consequence:"] ++ [show cs]
+defaultOutput2 fs
+  | length fs < 3   = error "For default output, at least 3 clauses needed."
+  | otherwise = unlines $
+                "classical":"facts:":"true":["defaults:"] ++ toDefs1 fs ++ toDefs2 fs ++ ["consequence:", "false"]
+ where
+  toDefs1 fs = map (\(x,y) -> "T --> " ++ show (x F.:|: y) ++ ";")                          $ zip fs $ tail fs
+  toDefs2 fs = map (\(x,y) -> show (x F.:|: y) ++ " --> " ++ show (x F.:&: y) ++ ";")       $ zip fs $ tail fs
 
 defaultOutput1 :: [HyLoFormula] -> String
-defaultOutput1 input
-  | length input < 3   = error "For default output, at least 3 clauses needed."
+defaultOutput1 fs
+  | length fs < 3   = error "For default output, at least 3 clauses needed."
   | otherwise = unlines $
-                "classical":"facts:":"true":"defaults:":toDefault (map show input) ++ ["consequence:","false"]
+                "classical":"facts:":"true":"defaults:":toDefault (map show fs) ++ ["consequence:","false"]
 
 
 addSemicolon :: [String] -> [String]

@@ -587,7 +587,7 @@ defaultOutput2 :: [HyLoFormula] -> String
 defaultOutput2 fs
   | length fs < 3   = error "For default output, at least 3 clauses needed."
   | otherwise = unlines $
-                "classical":"facts:":"true":["defaults:"] ++ toDefs1 fs ++ toDefs2 fs ++ ["consequence:", "false"]
+                "classical":"facts:":"true":["defaults:"] ++ toDefs1 fs ++ toDefs2 fs ++ ["consequence:", show $ last fs ]
  where
   toDefs1 fs = map (\(x,y) -> "T --> " ++ show (x F.:|: y) ++ ";")                          $ zip fs $ tail fs
   toDefs2 fs = map (\(x,y) -> show (x F.:|: y) ++ " --> " ++ show (x F.:&: y) ++ ";")       $ zip fs $ tail fs

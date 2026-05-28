@@ -1,13 +1,10 @@
 Name:                hgen
 Version:             1.5.0
 Synopsis:            Random generation of modal and hybrid logic formulas
-Description:         Random generation of modal and hybrid logic formulas
 Category:            Theorem Provers
 License:             GPL
 License-file:        LICENSE
-Author:              Carlos Areces and Juan Heguiabehere
-Maintainer:          areces@loria.fr
-Homepage:            http://www.glyc.dc.uba.ar/intohylo/hgen.php
+Homepage:            https://github.com/geh/hgen
 Build-type:          Simple
 Cabal-version:       >= 2.0
 
